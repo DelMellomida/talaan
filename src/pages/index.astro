@@ -1,0 +1,21 @@
+---
+import PageShell from "../components/site/PageShell.astro";
+import SiteHandmadeSlot from "../components/site/SiteHandmadeSlot.astro";
+import { identityGraph } from "../components/site/schema";
+import { site } from "../config/site";
+---
+
+<PageShell
+  path="/"
+  summaryHeading={`What is ${site.name}?`}
+  schema={identityGraph()}
+>
+  <Fragment slot="hero"><SiteHandmadeSlot /></Fragment>
+  {!site.tagline && <p>[NEEDS HUMAN: final tagline]</p>}
+  <p>[NEEDS HUMAN: voice sentences]</p>
+  <p>
+    <a href={site.appHref}>Open the money tracker</a> · <a href="/how-it-works"
+      >See how it works</a
+    >
+  </p>
+</PageShell>

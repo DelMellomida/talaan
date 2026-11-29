@@ -1,0 +1,63 @@
+---
+import { site } from "../../config/site";
+import { publicUrl } from "./site-pages";
+import { serializeSchema, type SchemaNode } from "./schema";
+
+interface Props {
+  title: string;
+  description: string;
+  path: string;
+  noindex?: boolean;
+  type?: "website" | "article";
+  schema?: readonly SchemaNode[];
+}
+
+const {
+  title,
+  description,
+  path,
+  noindex = false,
+  type = "website",
+  schema = [],
+} = Astro.props;
+const fullTitle = title === site.name ? title : `${title} | ${site.name}`;
+const canonical = !noindex ? publicUrl(path) : undefined;
+const verification =
+  "searchConsoleVerification" in site &&
+  typeof site.searchConsoleVerification === "string"
+    ? site.searchConsoleVerification
+    : undefined;
+---
+
+<title>{fullTitle}</title>
+<meta name="description" content={description} />
+<meta name="robots" content={noindex ? "noindex,follow" : "index,follow"} />
+<meta
+  name="theme-color"
+  content="#F6F7F9"
+  media="(prefers-color-scheme: light)"
+/>
+<meta
+  name="theme-color"
+  content="#12161F"
+  media="(prefers-color-scheme: dark)"
+/>
+{canonical && <link rel="canonical" href={canonical} />}
+<meta property="og:title" content={fullTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:type" content={type} />
+<meta property="og:site_name" content={site.name} />
+{canonical && <meta property="og:url" content={canonical} />}
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content={fullTitle} />
+<meta name="twitter:description" content={description} />
+{
+  path === "/" && verification && (
+    <meta name="google-site-verification" content={verification} />
+  )
+}
+{
+  !noindex && schema.length > 0 && (
+    <script type="application/ld+json" set:html={serializeSchema(schema)} />
+  )
+}

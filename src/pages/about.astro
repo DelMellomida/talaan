@@ -1,0 +1,14 @@
+---
+import PageShell from "../components/site/PageShell.astro";
+import SiteHandmadeSlot from "../components/site/SiteHandmadeSlot.astro";
+import { site } from "../config/site";
+---
+
+<PageShell path="/about" summaryHeading={`What is ${site.name}?`}>
+  <p>
+    {site.name} is an English-language personal money tracker for accounts, expenses,
+    budgets, and goals. It defaults to Philippine pesos.
+  </p>
+  <SiteHandmadeSlot />
+  <p>[NEEDS HUMAN: voice sentences]</p>
+</PageShell>
