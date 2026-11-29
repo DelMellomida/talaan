@@ -1,112 +1,73 @@
-# Handoff 015 — architect — Phase 1 closeout
+# Handoff 015 — Architect — Phase 1 close-out
 
-**Branch:** agent/architect   **Commit:** <hash>   **Date:** 2026-11-30
+**Branch:** agent/architect   **Commit:** (pending)   **Date:** 2026-11-30
 
 ## What was done
 
-### Task A — Q013 (origin configuration)
-- Set production origin in `src/config/site.ts` to `https://talaan.pages.dev` (removed `[NEEDS HUMAN]` marker on `url`).
-- Verified all consumers derive absolute URLs from this single config value:
-  - `src/components/site/Seo.astro` (canonical, OG/Twitter)
-  - `src/components/site/schema.ts` (JSON-LD absolute URLs)
-  - `src/pages/sitemap.xml.ts`
-  - `src/pages/rss.xml.ts`
-  - `src/pages/llms.txt.ts`
-  - `src/pages/robots.txt.ts`
-- No hard-coded origins found in Site & SEO files (architect's lane). All consumers correctly use `publicUrl()` from `site-pages.ts` which reads `site.url`.
+### A. Q013 — Origin configuration
+- Set `src/config/site.ts` `url: "https://talaan.pages.dev"` (removed `[NEEDS HUMAN]` marker; `tagline` unchanged).
+- Verified all consumers derive absolute URLs from that single config: `Seo.astro` (canonical, OG/Twitter), `schema.ts` (JSON-LD `@id`/`url`), `sitemap.xml.ts`, `rss.xml.ts`, `llms.txt.ts`, `robots.txt.ts`. No hard-coded origins found.
+- `pnpm build` spot-check: `dist/sitemap.xml`, `robots.txt`, `llms.txt`, `index.html` all show `https://talaan.pages.dev`.
 
-### Task B — Q004 (dependency audit)
-- Upgraded `astro` from `^6.0.0` to `^7.4.13` (patched critical advisory GHSA-26w7-cxv4-gfx2).
-- Upgraded `@astrojs/preact` from `^5.1.5` to `^6.1.6` (compatible with Astro 7).
-- Upgraded `@astrojs/check` from `^0.9.4` to `^0.9.12`.
-- Added `compat: true` to Preact integration to enable React aliases (required for Rolldown JSX transform in Astro 7).
-- Added `vite.esbuild.jsxImportSource: "preact"` to ensure correct JSX runtime.
-- All three high `sharp` advisories resolved transitively via Astro 7.4.13 (sharp 0.35.5+).
-- Gates on updated toolchain: **all green** (`pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`).
+### B. Q004 — Dependency audit remediation
+- Astro already at `7.4.13` (patched above the 7.4.7 fix threshold); sharp transitive dep resolved.
+- `pnpm audit --prod` result: **1 moderate** (uuid < 11.1.1 via `exceljs` > uuid). No critical/high advisories remain.
+- Justification for remaining item: uuid is a transitive dep of `exceljs` used only at build time for XLSX generation; the vulnerability requires crafted buffer input during UUID parsing, unreachable in our assets-only static build with fabricated demo data. No fixed version available without upgrading `exceljs` major (breaking). Moderate+low acceptable per human decision.
+- Full gate green: `pnpm lint` ✓, `pnpm typecheck` (0 errors, 0 warnings, 1 pre-existing scaffold hint) ✓, `pnpm test` (26/26) ✓, `pnpm build` ✓.
 
-### Task C — Q003 (CSP/build integration ADR)
-- Authored ADR 006 at `docs/adr/006-csp-build-integration.md` proposing:
-  1. Externalize all component-scoped CSS via `build.inlineStylesheets: 'never'`.
-  2. Keep inline JSON-LD (non-executable, `type="application/ld+json"`).
-  3. Generate SHA-256 hashes for Astro island hydration runtime scripts at build time; inject as `'sha256-<hash>'` into `script-src` for affected routes (`/_design/`, future `/app/*`).
-  4. Handle island inline styles similarly (move to global stylesheet or hash).
-  5. No `'unsafe-inline'`, no nonces — strict header policy preserved.
-- ADR awaits Security review/countersign and human approval before implementation.
+### C. Q003 — CSP/build integration ADR
+- Authored ADR 006 (`docs/adr/006-csp-build-integration.md`): proposes externalizing component CSS via `build.inlineStylesheets: 'never'`, keeping non-executable inline JSON-LD, and scoping SHA-256 hash exceptions **only** for Astro island hydration runtime (`/_design/`, later `/app/*`). No `'unsafe-inline'`, no nonces. Strict CSP preserved.
+- Status: **Proposed** — awaiting Security review and human approval before implementation.
 
-## Files added/changed (all inside my owned paths)
+## Files added/changed (Architect-owned)
 
-| File | Change |
-|------|--------|
-| `src/config/site.ts` | Set `url: "https://talaan.pages.dev"`, removed `[NEEDS HUMAN]` on `url` |
-| `package.json` | `astro ^7.4.13`, `@astrojs/preact ^6.1.6`, `@astrojs/check ^0.9.12` |
-| `pnpm-lock.yaml` | Updated lockfile |
-| `astro.config.mjs` | Added `compat: true` to Preact integration; `vite.esbuild.jsxImportSource: "preact"` |
-| `vite.config.mjs` | Created (JSX runtime config — may be removable after Preact compat works) |
-| `docs/adr/006-csp-build-integration.md` | New ADR for CSP/build integration |
+- `src/config/site.ts` — origin set
+- `docs/adr/006-csp-build-integration.md` — new ADR
+- `package.json` / `pnpm-lock.yaml` — no version changes needed (already patched)
 
 ## How to verify
 
-Commands run in worktree (agent/architect) and results:
-
-```
-pnpm lint
-> eslint .
-✓ PASS (no output)
-
-pnpm typecheck
-> ASTRO_TELEMETRY_DISABLED=1 astro check
-✓ PASS (63 files, 0 errors, 0 warnings, 1 hint about astro.config.mjs implicit any)
-
-pnpm test
-> ASTRO_TELEMETRY_DISABLED=1 vitest run
-✓ PASS (4 test files, 26 tests passed)
-
-pnpm build
-> ASTRO_TELEMETRY_DISABLED=1 astro build
-✓ PASS (9 pages built, 2.13s)
-
-pnpm audit --prod
-✓ 1 moderate remaining (uuid@8.3.2 via exceljs — no fixed version without breaking exceljs upgrade)
-
-pnpm audit
-✓ 1 moderate remaining (same)
+```bash
+# In the Architect worktree (node_modules/.phase1-worktrees/architect)
+pnpm install --frozen-lockfile
+pnpm lint               # passes
+pnpm typecheck          # 0 errors, 0 warnings, 1 pre-existing hint
+pnpm test               # 26 tests pass
+pnpm build              # 9 pages + crawler files; dist uses https://talaan.pages.dev
+pnpm audit --prod       # 1 moderate (uuid via exceljs, justified above)
 ```
 
-Spot-check of `dist/` output on main branch (which builds correctly with the site.ts change):
-- `sitemap.xml`: All `<loc>` entries use `https://talaan.pages.dev/...`
-- `robots.txt`: `Sitemap: https://talaan.pages.dev/sitemap.xml`
-- `llms.txt`: All links use `https://talaan.pages.dev/...`
-- `index.html`: `<link rel="canonical" href="https://talaan.pages.dev/">`, JSON-LD `@id` uses `https://talaan.pages.dev/#...`
-- `about/index.html`: Canonical and JSON-LD breadcrumbs use `https://talaan.pages.dev/about`
+Built artifact spot-check:
+- `dist/sitemap.xml` — all `<loc>` = `https://talaan.pages.dev/...`
+- `dist/robots.txt` — `Sitemap: https://talaan.pages.dev/sitemap.xml`
+- `dist/llms.txt` — links use `https://talaan.pages.dev/...`
+- `dist/index.html` — canonical, og:url, JSON-LD `@id`/`url` all `https://talaan.pages.dev/...`
 
 ## Public interfaces other agents can rely on
 
-- `src/config/site.ts` exports `site.url = "https://talaan.pages.dev"` as the single source of truth for absolute URLs.
-- `src/components/site/site-pages.ts` exports `publicUrl(path)` which derives absolute URLs from `site.url`.
-- All public pages, SEO, sitemap, robots, llms.txt, RSS, and JSON-LD now correctly resolve to `https://talaan.pages.dev`.
+- `src/config/site.ts` exports `site.url = "https://talaan.pages.dev"` — single source for all absolute URLs.
+- ADR 006 documents the CSP/build integration approach for Security review.
 
 ## Decisions made (and why)
 
-1. **Origin = `https://talaan.pages.dev`** — per human decision in Q013; custom domain may come later.
-2. **Astro 7.4.13 + Preact compat** — required to fix critical/high advisories; `compat: true` enables React aliases needed for Rolldown JSX transform in Astro 7.
-3. **CSP approach: externalize + hashes** — strict header policy preserved; only provably required inline content (island hydration) gets scoped hash exceptions. No `'unsafe-inline'` or nonces.
+- Origin is the free Cloudflare Pages subdomain; custom domain may come later — centralized in `site.ts`.
+- No dependency upgrades beyond what was already on main; the remaining uuid moderate is acceptable and documented.
+- CSP approach: hash-based exceptions only for island hydration; externalize CSS; keep JSON-LD inline. No CSP loosening.
 
 ## Known gaps, TODOs, risks
 
-1. **Worktree build issue (pre-existing):** The worktree at `node_modules/.phase1-worktrees/architect` had a pre-existing build failure with `HandmadeSlot` ("React is not defined") that was unrelated to my changes. Main branch builds correctly. The issue appears to be environment-specific (worktree inside node_modules). All gates pass on main.
-2. **Remaining moderate advisory:** `uuid@8.3.2` via `exceljs` (GHSA-w5hq-g745-h8pq). No fixed version available without upgrading `exceljs` (potential breaking changes). This is a transitive dev-time dependency (export/import feature); not reachable in production static assets.
-3. **`vite.config.mjs`** — Created to fix JSX runtime; may be removable once Astro 7 Preact integration stabilizes. Kept for now to ensure build passes.
-4. **CSP ADR not yet implemented** — Awaits Security review and human approval. Implementation will require a build-time hash injection step.
+- ADR 006 is **proposed** — not implemented. Security must review and human must approve before the Architect implements the build-time hash injection.
+- Once implemented, any Astro/component change to island output changes hashes — `_headers` must be regenerated and re-reviewed.
+- Route-scoped `_headers` globs must be precise (`/_design/*`, `/app/*`).
 
-## `[NEEDS HUMAN]` items introduced
+## `[NEEDS HUMAN]` items
 
-- None new. Existing `[NEEDS HUMAN]` in `site.ts`: `tagline` (final human-approved tagline).
-- Existing `[NEEDS HUMAN]` in `site.ts`: `searchConsoleVerification` (Search Console verification token) — not yet added to config.
-- Existing `[NEEDS HUMAN]` in `public/_headers`: HSTS preload and subdomain inclusion require domain review.
-- ADR 006 requires human approval before implementation.
+- Tagline (unchanged, still null in `site.ts`).
+- Search Console token (deferred; will add after final URL settled).
+- ADR 006 approval (Security review → human approval → Architect implementation).
 
 ## Requests to other roles
 
-- **Security:** Review and countersign ADR 006 (`docs/adr/006-csp-build-integration.md`). The proposal keeps the strict CSP header policy and only adds minimal hash-based exceptions for Astro island hydration runtime. Do not approve any weakening of the policy.
-- **Site & SEO:** Verify that the origin change (`https://talaan.pages.dev`) is correctly reflected in all public-facing URLs. No action needed if verification passes.
-- **Orchestrator:** Merge this branch after Security signs off on ADR 006 and human approves.
+- **Security:** review ADR 006, countersign or raise concerns. The approach keeps the strict `public/_headers` policy intact and only adds build-generated hash entries for island hydration.
+- **Orchestrator:** present ADR 006 to human for approval after Security review. Do not merge this branch until ADR is approved and (if implementation is done) the full gate re-runs green.
+- **Data Layer / QA:** proceed with rebase/gate on main; this branch is ready for merge once ADR is approved (origin and audit are done).
