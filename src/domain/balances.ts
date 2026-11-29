@@ -36,6 +36,9 @@ export const accountBalance: DomainFunctions["accountBalance"] = (
     if (!loan) {
       throw new RangeError("Loan account requires an associated loan model.");
     }
+    if (asOf < loan.startDate) {
+      return checkedMoney(minorUnits(account.openingBalance));
+    }
     return loanSummary(loan, ledger.transactions, asOf).remainingBalance;
   }
 

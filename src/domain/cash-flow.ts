@@ -1,24 +1,21 @@
-import type { MonthlySummary } from "../contracts/domain";
-import type { MonthKey, Settings, Transaction } from "../contracts/types";
+import type { DomainFunctions } from "../contracts/domain";
 import { yearMonths } from "./calendar";
 import { checkedMoney, minorUnits } from "./money";
 
-export function summarizeCashFlow(
-  month: MonthKey,
-  transactions: readonly Transaction[],
-  salaryCategoryIds: Settings["salaryCategoryIds"],
-): Omit<MonthlySummary, "movedToSavings"> {
-  const salaryCategories = new Set(salaryCategoryIds);
+export const monthSummary: DomainFunctions["monthSummary"] = (
+  month,
+  { transactions },
+  settings,
+) => {
+  const salaryCategories = new Set(settings.salaryCategoryIds);
   let salary = 0n;
   let income = 0n;
   let expenses = 0n;
   let debtPayments = 0n;
+  let totalTransfers = 0n;
 
   for (const transaction of transactions) {
-    if (
-      transaction.date.slice(0, 7) !== month ||
-      transaction.type === "transfer"
-    ) {
+    if (transaction.date.slice(0, 7) !== month) {
       continue;
     }
     const amount = minorUnits(transaction.amount);
@@ -35,6 +32,9 @@ export function summarizeCashFlow(
       case "debt-payment":
         debtPayments += amount;
         break;
+      case "transfer":
+        totalTransfers += amount;
+        break;
     }
   }
 
@@ -48,15 +48,12 @@ export function summarizeCashFlow(
     debtPayments: checkedMoney(debtPayments),
     netCashFlow,
     savingsRate: totalIncome === 0 ? null : netCashFlow / totalIncome,
+    totalTransfers: checkedMoney(totalTransfers),
   };
-}
+};
 
-export function summarizeYearCashFlow(
-  year: number,
-  transactions: readonly Transaction[],
-  salaryCategoryIds: Settings["salaryCategoryIds"],
-): readonly Omit<MonthlySummary, "movedToSavings">[] {
-  return yearMonths(year).map((month) =>
-    summarizeCashFlow(month, transactions, salaryCategoryIds),
-  );
-}
+export const yearSummary: DomainFunctions["yearSummary"] = (
+  year,
+  ledger,
+  settings,
+) => yearMonths(year).map((month) => monthSummary(month, ledger, settings));

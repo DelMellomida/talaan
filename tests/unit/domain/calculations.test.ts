@@ -1,28 +1,49 @@
 import { describe, expect, it } from "vitest";
 import type { Ledger } from "../../../src/contracts/domain";
-import type { Account, Loan, Transaction } from "../../../src/contracts/types";
+import type {
+  Account,
+  Loan,
+  SavingsGoal,
+  Settings,
+  Transaction,
+} from "../../../src/contracts/types";
 import {
   accountBalance,
   cardUtilization,
   netWorthAt,
 } from "../../../src/domain/balances";
 import { budgetActual } from "../../../src/domain/budget";
-import {
-  summarizeCashFlow,
-  summarizeYearCashFlow,
-} from "../../../src/domain/cash-flow";
 import { netWorthHistory } from "../../../src/domain/history";
 import {
   addCalendarMonths,
+  budgetPeriod,
   monthEnd,
   yearMonths,
 } from "../../../src/domain/calendar";
+import { domainFunctions } from "../../../src/domain";
 import { loanSchedule, loanSummary } from "../../../src/domain/loans";
 import {
   checkedMoney,
   minorUnits,
   roundMoney,
 } from "../../../src/domain/money";
+
+const { monthSummary, yearSummary, goalProgress, dashboardSummary } =
+  domainFunctions;
+const settings: Settings = {
+  currencyCode: "PHP",
+  currencySymbol: "₱",
+  numberLocale: "en-PH",
+  dateFormat: "YYYY-MM-DD",
+  budgetPeriodStartDay: 1,
+  payCycleDays: [],
+  categories: [],
+  salaryCategoryIds: ["salary"],
+  accountTypes: [],
+  dashboardWidgets: [],
+  theme: "system",
+  accentColor: "#1D3FAE",
+};
 
 const checking: Account = {
   id: "checking",
@@ -205,6 +226,21 @@ describe("account postings and net worth", () => {
 });
 
 describe("rebuilt month-end history", () => {
+  it("uses opening balance before a loan starts and models it on the start date", () => {
+    const borrowed: Ledger = {
+      accounts: [loanAccount],
+      loans: [{ ...loan, extraPrincipalPaid: 1_000 }],
+      transactions: [loanPayment],
+    };
+    expect(accountBalance(loanAccount, borrowed, "2024-02-28")).toBe(100_000);
+    expect(accountBalance(loanAccount, borrowed, "2024-02-29")).toBe(
+      51_431_811,
+    );
+    const months = netWorthHistory(2024, borrowed, "2024-02-29");
+    expect(months[0]?.snapshot?.balances[0]?.balance).toBe(100_000);
+    expect(months[1]?.snapshot?.balances[0]?.balance).toBe(51_431_811);
+  });
+
   it("starts from opening balances, reports changes and omits future snapshots", () => {
     const entries = netWorthHistory(2024, ledger, "2024-03-31");
     expect(entries).toHaveLength(12);
@@ -273,7 +309,7 @@ describe("rebuilt month-end history", () => {
 
 describe("calendar-month cash flow", () => {
   it("returns twelve ordered calendar months including empty months", () => {
-    const summary = summarizeYearCashFlow(2024, transactions, ["salary"]);
+    const summary = yearSummary(2024, ledger, settings);
     expect(summary.map(({ month }) => month)).toEqual(yearMonths(2024));
     expect(summary[0]?.income).toBe(0);
     expect(summary[1]?.income).toBe(32_000);
@@ -282,7 +318,7 @@ describe("calendar-month cash flow", () => {
   });
 
   it("uses salary category IDs and excludes transfers from net cash flow", () => {
-    expect(summarizeCashFlow("2024-02", transactions, ["salary"])).toEqual({
+    expect(monthSummary("2024-02", ledger, settings)).toEqual({
       month: "2024-02",
       salary: 30_000,
       income: 32_000,
@@ -290,26 +326,27 @@ describe("calendar-month cash flow", () => {
       debtPayments: 7_500,
       netCashFlow: 5_500,
       savingsRate: 5_500 / 32_000,
+      totalTransfers: 28_000,
     });
-    expect(
-      summarizeCashFlow("2024-03", transactions, ["salary"]),
-    ).toMatchObject({
+    expect(monthSummary("2024-03", ledger, settings)).toMatchObject({
       salary: 3_000,
       income: 3_000,
       expenses: 0,
       debtPayments: 0,
       netCashFlow: 3_000,
       savingsRate: 1,
+      totalTransfers: 0,
     });
     expect(
-      summarizeCashFlow("2024-02", transactions, ["salary", "refund"]).salary,
+      monthSummary("2024-02", ledger, {
+        ...settings,
+        salaryCategoryIds: ["salary", "refund"],
+      }).salary,
     ).toBe(32_000);
   });
 
   it("returns null savings rate with zero income, including expense-only periods", () => {
-    expect(
-      summarizeCashFlow("2024-01", transactions, ["salary"]),
-    ).toMatchObject({
+    expect(monthSummary("2024-01", ledger, settings)).toMatchObject({
       salary: 0,
       netCashFlow: 0,
       savingsRate: null,
@@ -317,10 +354,151 @@ describe("calendar-month cash flow", () => {
     const expenses = transactions.filter(
       (transaction) => transaction.type === "expense",
     );
-    expect(summarizeCashFlow("2024-02", expenses, ["salary"])).toMatchObject({
+    expect(
+      monthSummary("2024-02", { ...ledger, transactions: expenses }, settings),
+    ).toMatchObject({
       netCashFlow: -19_000,
       savingsRate: null,
     });
+  });
+});
+
+describe("savings goal contributions", () => {
+  const goal: SavingsGoal = {
+    id: "demo-goal",
+    name: "Demo goal",
+    targetAmount: 10_001,
+    linkedAccountId: "savings",
+    targetDate: "2024-04-15",
+  };
+
+  it("rounds up an outstanding centavo and counts a partial month", () => {
+    expect(goalProgress(goal, 4_000, "2024-02-14")).toEqual({
+      saved: 4_000,
+      remaining: 6_001,
+      progressRatio: 4_000 / 10_001,
+      requiredMonthlyAmount: 2_001,
+    });
+    expect(goalProgress(goal, 4_000, "2024-02-15").requiredMonthlyAmount).toBe(
+      3_001,
+    );
+    expect(goalProgress(goal, 4_000, "2024-04-14").requiredMonthlyAmount).toBe(
+      6_001,
+    );
+  });
+
+  it("clamps an end-of-month contribution date to the shorter month", () => {
+    expect(
+      goalProgress({ ...goal, targetDate: "2024-02-29" }, 4_000, "2024-01-31")
+        .requiredMonthlyAmount,
+    ).toBe(6_001);
+  });
+
+  it("requires the remainder once due and leaves undated goals without a monthly amount", () => {
+    expect(goalProgress(goal, 4_000, "2024-04-15").requiredMonthlyAmount).toBe(
+      6_001,
+    );
+    expect(goalProgress(goal, 4_000, "2024-04-16").requiredMonthlyAmount).toBe(
+      6_001,
+    );
+    expect(
+      goalProgress({ ...goal, targetDate: null }, 4_000, "2024-02-14")
+        .requiredMonthlyAmount,
+    ).toBe(null);
+    expect(goalProgress(goal, 12_000, "2024-02-14")).toMatchObject({
+      remaining: 0,
+      requiredMonthlyAmount: 0,
+    });
+    expect(
+      goalProgress({ ...goal, targetAmount: 0 }, 0, "2024-02-14").progressRatio,
+    ).toBe(0);
+  });
+});
+
+describe("dashboard periods and current holdings", () => {
+  const budgets = [{ id: "food", categoryId: "food", monthlyAmount: 30_000 }];
+
+  it("assigns the budget period to its starting month and clamps both boundaries", () => {
+    expect(budgetPeriod("2024-01", 31)).toEqual({
+      start: "2024-01-31",
+      end: "2024-02-28",
+    });
+    expect(budgetPeriod("2024-02", 31)).toEqual({
+      start: "2024-02-29",
+      end: "2024-03-30",
+    });
+    expect(budgetPeriod("2025-02", 31)).toEqual({
+      start: "2025-02-28",
+      end: "2025-03-30",
+    });
+    expect(budgetPeriod("2024-12", 15)).toEqual({
+      start: "2024-12-15",
+      end: "2025-01-14",
+    });
+    expect(budgetPeriod("2024-02", 1)).toEqual({
+      start: "2024-02-01",
+      end: "2024-02-29",
+    });
+    expect(() => budgetPeriod("2024-02", 32)).toThrow("Budget period");
+  });
+
+  it("keeps holdings fixed at today while cash flow and budget follow the selected month", () => {
+    const extended: Ledger = {
+      ...ledger,
+      transactions: [
+        ...transactions,
+        {
+          ...base,
+          id: "edge-1",
+          date: "2024-03-30",
+          type: "expense",
+          categoryId: "food",
+          amount: 200,
+        },
+        {
+          ...base,
+          id: "edge-2",
+          date: "2024-03-31",
+          type: "expense",
+          categoryId: "food",
+          amount: 400,
+        },
+      ],
+    };
+    const custom = { ...settings, budgetPeriodStartDay: 31 };
+    const february = dashboardSummary(
+      "2024-02",
+      extended,
+      budgets,
+      custom,
+      "2024-03-01",
+    );
+    const march = dashboardSummary(
+      "2024-03",
+      extended,
+      budgets,
+      custom,
+      "2024-03-01",
+    );
+    expect(february.totals).toEqual({
+      assets: 123_500,
+      liabilities: 32_500,
+      netWorth: 91_000,
+    });
+    expect(march.totals).toEqual(february.totals);
+    expect(february.cards).toEqual([
+      {
+        accountId: "card",
+        owed: 32_500,
+        limit: 100_000,
+        utilizationRatio: 0.325,
+        warn: true,
+      },
+    ]);
+    expect(february.cashFlow.expenses).toBe(19_000);
+    expect(march.cashFlow.expenses).toBe(600);
+    expect(february.budget[0]?.actual).toBe(19_200);
+    expect(march.budget[0]?.actual).toBe(400);
   });
 });
 
