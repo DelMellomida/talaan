@@ -69,7 +69,8 @@ export interface MonthlySummary {
   readonly netCashFlow: Money;
   /** Null when the denominator is zero. */
   readonly savingsRate: number | null;
-  readonly movedToSavings: Money;
+  /** Total across all transfer transactions in the month. */
+  readonly totalTransfers: Money;
 }
 
 export interface NetWorthMonth {
