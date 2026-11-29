@@ -1,0 +1,30 @@
+---
+import type { ComponentType } from "preact";
+
+const modules = import.meta.glob<{ HandmadeSlot: ComponentType }>(
+  "../ui/feedback.tsx",
+  { eager: true },
+);
+const HandmadeSlot = modules["../ui/feedback.tsx"]?.HandmadeSlot;
+---
+
+{
+  HandmadeSlot ? (
+    <HandmadeSlot />
+  ) : (
+    <aside class="handmade">
+      [NEEDS HUMAN: hand-made asset] <span>TODO</span>
+    </aside>
+  )
+}
+
+<style>
+  .handmade {
+    border: 1px dashed var(--outline, #5b6475);
+    min-block-size: 5rem;
+    padding: 1rem;
+  }
+  .handmade span {
+    display: block;
+  }
+</style>

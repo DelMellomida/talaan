@@ -1,0 +1,40 @@
+---
+import PageShell from "../components/site/PageShell.astro";
+import { faqSchema } from "../components/site/schema";
+import { site } from "../config/site";
+
+const entries = [
+  {
+    question: "Do you need an account?",
+    answer: `${site.name} runs in your browser without an account.`,
+  },
+  {
+    question: "What happens when you clear your browser data?",
+    answer:
+      "Clearing site data deletes the records stored in this browser. Download a backup first so you can restore them later.",
+  },
+  {
+    question: "Can you sync between devices?",
+    answer:
+      "There is no device sync. You can export a backup and import it into another browser.",
+  },
+];
+---
+
+<PageShell
+  path="/faq"
+  summaryHeading={`How does ${site.name} work?`}
+  schema={faqSchema(entries)}
+>
+  {
+    entries.map(({ question, answer }) => (
+      <section>
+        <>
+          <h2>{question}</h2>
+          <p>{answer}</p>
+        </>
+      </section>
+    ))
+  }
+  <p><a href="/privacy">More about privacy</a></p>
+</PageShell>

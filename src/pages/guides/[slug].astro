@@ -1,0 +1,49 @@
+---
+import type { GetStaticPaths } from "astro";
+import PublicLayout from "../../layouts/PublicLayout.astro";
+import { guides, type Guide } from "../../components/site/guides";
+import { articleSchema } from "../../components/site/schema";
+import { site } from "../../config/site";
+
+export const getStaticPaths = (() =>
+  guides.map((guide) => ({
+    params: { slug: guide.slug },
+    props: { guide },
+  }))) satisfies GetStaticPaths;
+
+interface Props {
+  guide: Guide;
+}
+const { title, path, description, lastUpdated, Content } = Astro.props.guide;
+const breadcrumbs = [
+  { name: site.name, path: "/" },
+  { name: "Guides", path: "/guides" },
+  { name: title, path },
+];
+const displayDate = new Intl.DateTimeFormat("en-PH", {
+  dateStyle: "long",
+  timeZone: "UTC",
+}).format(new Date(lastUpdated));
+---
+
+<PublicLayout
+  {title}
+  {path}
+  {description}
+  {breadcrumbs}
+  type="article"
+  schema={articleSchema(path, title, description, lastUpdated)}
+>
+  <article>
+    <h1>{title}</h1>
+    <p>{description}</p>
+    <p>Last updated <time datetime={lastUpdated}>{displayDate}</time></p>
+    <Content />
+  </article>
+</PublicLayout>
+
+<style>
+  article {
+    max-inline-size: 68ch;
+  }
+</style>
