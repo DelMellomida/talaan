@@ -1,6 +1,6 @@
 # ADR 003 — Integer centavos for money
 
-**Status:** Proposed for human approval
+**Status:** Approved
 
 **Date:** 2026-11-29
 

@@ -1,6 +1,6 @@
 # ADR 004 — Local SVG charts with data tables
 
-**Status:** Proposed for human approval
+**Status:** Approved
 
 **Date:** 2026-11-29
 

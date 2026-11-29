@@ -1,6 +1,6 @@
 # ADR 002 — Cloudflare Workers Static Assets
 
-**Status:** Proposed for human approval
+**Status:** Approved
 
 **Date:** 2026-11-29
 
