@@ -2,7 +2,7 @@ import type { Row, Worksheet } from "exceljs";
 import {
   BACKUP_VERSION,
   LEGACY_WORKBOOK_SHEETS,
-  TRANSACTION_CSV_COLUMNS,
+  type TransactionCsvColumn,
   type BackupV1,
   type ImportIssue,
   type ImportPreview,
@@ -34,6 +34,42 @@ import { assertBackup, assertData } from "./validation";
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const MAX_ROWS_PER_SHEET = 100_001;
 const CHUNK_CHARACTERS = 8000;
+const LEGACY_HEADER_ROW = 4;
+const LEGACY_BUDGET_TOTAL_ROW = 30;
+const LEGACY_TRANSACTION_HEADERS = {
+  Date: "Date",
+  Description: "Description",
+  Category: "Category",
+  Type: "Type",
+  Account: "Account (from)",
+  "To Account": "To Account",
+  Amount: "Amount (₱)",
+} satisfies Record<TransactionCsvColumn, string>;
+const LEGACY_ACCOUNT_HEADERS = {
+  Name: "Account Name",
+  "Opening Balance": "Opening Balance (₱)",
+  "Credit Limit": "Credit Limit (₱)",
+  "Due Day": "Due Day of Month",
+} as const;
+const LEGACY_LOAN_HEADERS = {
+  Account: "Loan Name",
+  Principal: "Original Principal (₱)",
+  "Annual Rate": "Annual Interest Rate",
+  "Term (Months)": "Term (months)",
+  "Start Date": "Start Date",
+  "Prior Payments": "Payments Made Before Tracking",
+  "Extra Principal": "Extra Principal Paid (₱)",
+} as const;
+const LEGACY_BUDGET_HEADERS = {
+  Category: "Expense Category",
+  "Monthly Amount": "Monthly Budget (₱)",
+} as const;
+
+type RowOptions = {
+  readonly escaped?: boolean;
+  readonly headerRow?: number;
+  readonly skipRow?: number;
+};
 
 async function loadWorkbook(file: ArrayBuffer) {
   if (file.byteLength === 0 || file.byteLength > MAX_FILE_BYTES)
@@ -103,9 +139,9 @@ function readRows<T>(
   headers: readonly string[],
   parse: (get: (header: string) => string) => T,
   issues: ImportIssue[],
-  escaped = false,
+  { escaped = false, headerRow = 1, skipRow }: RowOptions = {},
 ): T[] {
-  const first = sheet.getRow(1);
+  const first = sheet.getRow(headerRow);
   const positions = new Map<string, number>();
   for (let index = 1; index <= first.cellCount; index++) {
     const text = readCell(first, index).trim().toLowerCase();
@@ -113,13 +149,22 @@ function readRows<T>(
       throw new Error(`${sheet.name}: duplicate header.`);
     positions.set(text, index);
   }
-  for (const header of headers) {
-    if (!positions.has(header.toLowerCase()))
+  const inputPositions = headers.map((header) => {
+    const position = positions.get(header.toLowerCase());
+    if (position === undefined)
       throw new Error(`${sheet.name}: missing ${header} header.`);
-  }
+    return position;
+  });
   const rows: T[] = [];
   sheet.eachRow((row, rowNumber) => {
-    if (rowNumber === 1) return;
+    if (rowNumber <= headerRow || rowNumber === skipRow) return;
+    if (
+      !inputPositions.some((position) => {
+        const value = row.getCell(position).value;
+        return value !== null && value !== undefined && value !== "";
+      })
+    )
+      return;
     try {
       rows.push(
         parse((header) => {
@@ -160,14 +205,14 @@ export async function parseBackupXlsx(file: ArrayBuffer): Promise<BackupV1> {
       sheet.headers,
       sheet.row,
       issues,
-      true,
+      { escaped: true },
     );
   const settingsText = readRows(
     requireSheet(workbook, "Settings"),
     ["JSON"],
     (get) => get("JSON"),
     issues,
-    true,
+    { escaped: true },
   ).join("");
   let settings: Settings;
   try {
@@ -213,22 +258,34 @@ function asFraction(rate: string): string {
   return `${magnitude.slice(0, -scale)}.${magnitude.slice(-scale)}`;
 }
 
-/**
- * Preview the four SPEC-named legacy sheets with canonical input headers.
- * The original workbook layout remains subject to the synthetic parity fixture.
- */
+function mappedHeader<T extends Readonly<Record<string, string>>>(
+  labels: T,
+  header: string,
+): string {
+  if (!Object.hasOwn(labels, header))
+    throw new Error("Workbook uses an unsupported input column.");
+  return labels[header];
+}
+
+/** Read only the input cells from the legacy workbook's four finance sheets. */
 export async function previewLegacyWorkbook(
   file: ArrayBuffer,
   settings: Settings,
   createId: () => string = () => crypto.randomUUID(),
 ): Promise<ImportPreview<LegacyWorkbookData>> {
   const issues: ImportIssue[] = [];
+  const warnings: ImportIssue[] = [];
+  const legacyRows = { headerRow: LEGACY_HEADER_ROW };
   try {
     const workbook = await loadWorkbook(file);
     for (const name of LEGACY_WORKBOOK_SHEETS) requireSheet(workbook, name);
+    warnings.push({
+      field: "Accounts",
+      message: "Account Notes are skipped during import.",
+    });
     const accounts = readRows<Account>(
       requireSheet(workbook, "Accounts"),
-      ["Name", "Type", "Opening Balance"],
+      ["Type", ...Object.values(LEGACY_ACCOUNT_HEADERS)],
       (get) => {
         const type = get("Type").trim();
         const accountType = resolve<AccountType>(
@@ -240,60 +297,62 @@ export async function previewLegacyWorkbook(
           if (header === "ID") return createId();
           if (header === "Kind") return accountType.kind;
           if (header === "Type ID") return accountType.id;
-          return get(header);
+          return get(mappedHeader(LEGACY_ACCOUNT_HEADERS, header));
         });
       },
       issues,
+      legacyRows,
     );
     const transactions = readRows<Transaction>(
       requireSheet(workbook, "Transactions"),
-      TRANSACTION_CSV_COLUMNS,
+      Object.values(LEGACY_TRANSACTION_HEADERS),
       (get) =>
         parseTransactionCells(
-          get,
+          (header) => get(LEGACY_TRANSACTION_HEADERS[header]),
           { accounts, categories: settings.categories },
           createId(),
         ),
       issues,
+      legacyRows,
     );
     const loans = readRows<Loan>(
       requireSheet(workbook, "Loans"),
-      loanSheet.headers.filter((header) => header !== "ID"),
+      Object.values(LEGACY_LOAN_HEADERS),
       (get) =>
         loanSheet.row((header) => {
           if (header === "ID") return createId();
+          const value = get(mappedHeader(LEGACY_LOAN_HEADERS, header)).trim();
           if (header === "Account")
-            return resolve(accounts, get(header).trim(), (item) => item.name)
-              .id;
-          if (header === "Annual Rate") return asFraction(get(header).trim());
-          return get(header);
+            return resolve(accounts, value, (item) => item.name).id;
+          if (header === "Annual Rate") return asFraction(value);
+          return value;
         }),
       issues,
+      legacyRows,
     );
     const budgets = readRows<BudgetLine>(
       requireSheet(workbook, "Budget"),
-      budgetSheet.headers.filter((header) => header !== "ID"),
+      Object.values(LEGACY_BUDGET_HEADERS),
       (get) =>
         budgetSheet.row((header) => {
           if (header === "ID") return createId();
+          const value = get(mappedHeader(LEGACY_BUDGET_HEADERS, header)).trim();
           if (header === "Category")
-            return resolve(
-              settings.categories,
-              get(header).trim(),
-              (item) => item.name,
-            ).id;
-          return get(header);
+            return resolve(settings.categories, value, (item) => item.name).id;
+          return value;
         }),
       issues,
+      { ...legacyRows, skipRow: LEGACY_BUDGET_TOTAL_ROW },
     );
-    if (issues.length > 0) return { rows: [], issues };
+    if (issues.length > 0) return { rows: [], issues, warnings };
     const data = { accounts, transactions, loans, budgets };
     assertData({ ...data, goals: [], settings });
-    return { rows: [data], issues };
+    return { rows: [data], issues, warnings };
   } catch (error) {
     return {
       rows: [],
       issues: [...issues, { message: (error as Error).message }],
+      warnings,
     };
   }
 }
