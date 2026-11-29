@@ -82,4 +82,6 @@ export interface ImportIssue {
 export interface ImportPreview<Row> {
   readonly rows: readonly Row[];
   readonly issues: readonly ImportIssue[];
+  /** Informational findings that do not block import. */
+  readonly warnings?: readonly ImportIssue[];
 }
