@@ -19,7 +19,9 @@ Last updated: 2026-11-30
 
 ## Open human questions
 - Phase 1: Workbook decisions resolved. See [sanitized parity evidence and approved app rules](questions/011-orchestrator-workbook-parity.md).
-- Awaiting human (non-blocking): Q003 CSP build integration approach, Q004 dependency-audit remediation (Architect-owned), Q004-data-layer legacy categories, QA Q001/Q002.
+- Q013 ANSWERED: origin is `https://talaan.pages.dev` (free Cloudflare subdomain; not talaan.app). Routed to Architect.
+- Awaiting human: Q003 (CSP build approach ADR — will present before merge), Q004-data-layer legacy categories, QA Q001/Q002.
+- In progress (Architect): Q004 dependency-audit remediation (critical Astro + 3 high sharp).
 
 ## Phase 2 handoff notes
 - App UI: show the all-transfer monthly total as "Total transfers". Keep January's net-worth change blank.
@@ -28,6 +30,6 @@ Last updated: 2026-11-30
 - Hand-made asset: missing (empty slot component in place by design)
 - Voice sentences: missing
 - Tagline choice: missing
-- Production domain/URL: `talaan.app` chosen by human (appears available — confirm at registrar). Config update routed to Architect.
-- Search Console verification token: human will add later
+- Production domain/URL: `https://talaan.pages.dev` (free Cloudflare subdomain). Origin centralised in `src/config/site.ts`; Architect action pending.
+- Search Console verification token: [NEEDS HUMAN] — will add after the final URL is settled.
 - Low-end phone unlock benchmark (device, browser, timings): pending

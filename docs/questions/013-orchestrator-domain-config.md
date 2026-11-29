@@ -1,23 +1,27 @@
-# Question 013 — Orchestrator to Architect
+# Question 013 — Orchestrator to Architect — ANSWERED
 
-**Blocking?** No. The build is green with `url: null`; origin-dependent metadata (canonical,
-sitemap, RSS, JSON-LD absolute URLs) is intentionally deferred until the origin is set.
+**Status:** Answered by the human on 2026-11-30. Action assigned to Architect.
 
-## Question
+## Decision
 
-The human has chosen the production domain **`talaan.app`** (it appears available — NXDOMAIN and
-absent from the registry RDAP — but the human must confirm at the registrar before relying on it).
+The site origin is the free Cloudflare Pages subdomain:
 
-Please set the production origin in `src/config/site.ts` (Architect-owned) to
-`https://talaan.app` and remove the corresponding `[NEEDS HUMAN]` marker on `url`. Leave the
-`tagline` placeholder untouched (still human-supplied).
+```
+https://talaan.pages.dev
+```
 
-## Options
+Do **not** use `talaan.app`. A custom domain may be adopted later, so the origin must stay defined
+in exactly one place — `src/config/site.ts` — and every consumer must read from it: canonical tags,
+`sitemap.xml`, structured data (JSON-LD absolute URLs), `llms.txt`, and `robots.txt`.
 
-1. Set `url: "https://talaan.app"` now so the static build emits absolute canonical/sitemap/RSS/JSON-LD URLs.
-2. Keep `url: null` until the domain is actually registered.
+## Action for Architect (owner of `src/config/site.ts`)
 
-## Recommendation
+1. Set the production origin in `src/config/site.ts` to `https://talaan.pages.dev` and remove the
+   `[NEEDS HUMAN]` marker on `url`. Leave the `tagline` placeholder untouched.
+2. Confirm the public pages, `Seo.astro`, `schema.ts`, `sitemap.xml.ts`, `rss.xml.ts`,
+   `llms.txt.ts`, and `robots.txt.ts` all derive absolute URLs from that single config value (no
+   hard-coded origins).
+3. Re-run `pnpm build` and spot-check emitted canonical, sitemap, JSON-LD, llms.txt, and robots
+   output against the new origin. Report results in the handoff.
 
-Option 1 so Phase 2/3 SEO validation runs against the real origin, but only after the human
-confirms registration. If the domain turns out to be taken, revert to a placeholder.
+Do not edit any other role's files. Hand back via `docs/handoffs/`.

@@ -14,3 +14,11 @@ Can the Architect update the Astro dependency chain and coordinate integration c
 ## Recommendation
 
 Use a patched compatible toolchain. Production is asset-only, but that topology does not establish that all advisories are unreachable in builds or later implementation. Keep asset-only deployment and synthetic fixtures.
+
+## Orchestrator decision (2026-11-30, human-approved)
+
+Architect: fix now the **critical Astro advisory** and the **three high `sharp` advisories**.
+Re-run `pnpm audit --prod` (and a full `pnpm audit`) afterwards and report in your handoff exactly
+what remains and why each remaining item is acceptable (unreachable in an assets-only static build,
+no fixed version, dev-only, etc.). Moderate and low items may wait. Do not merge until lint,
+typecheck, unit tests, and build are green on the updated toolchain.
