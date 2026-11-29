@@ -7,6 +7,10 @@ import {
   netWorthAt,
 } from "../../../src/domain/balances";
 import { budgetActual } from "../../../src/domain/budget";
+import {
+  summarizeCashFlow,
+  summarizeYearCashFlow,
+} from "../../../src/domain/cash-flow";
 import { netWorthHistory } from "../../../src/domain/history";
 import {
   addCalendarMonths,
@@ -211,7 +215,7 @@ describe("rebuilt month-end history", () => {
         { accountId: "savings", balance: 0 },
       ],
       totals: { assets: 100_000, liabilities: 25_000, netWorth: 75_000 },
-      change: 0,
+      change: null,
     });
     expect(entries[1]?.snapshot?.change).toBe(13_000);
     expect(entries[2]?.snapshot?.change).toBe(3_000);
@@ -219,6 +223,12 @@ describe("rebuilt month-end history", () => {
     expect(netWorthHistory(1, ledger, "0001-01-31")[0]?.snapshot?.change).toBe(
       null,
     );
+  });
+
+  it("uses the full month-end for the active month", () => {
+    const entries = netWorthHistory(2024, ledger, "2024-02-01");
+    expect(entries[1]?.snapshot?.totals.netWorth).toBe(88_000);
+    expect(entries[2]?.snapshot).toBe(null);
   });
 
   it("matches the point-in-time totals for every realized month of a generated ledger", () => {
@@ -258,6 +268,59 @@ describe("rebuilt month-end history", () => {
       expect(snapshot?.balances).toEqual(balances);
       expect(totals.netWorth).toBe(totals.assets - totals.liabilities);
     }
+  });
+});
+
+describe("calendar-month cash flow", () => {
+  it("returns twelve ordered calendar months including empty months", () => {
+    const summary = summarizeYearCashFlow(2024, transactions, ["salary"]);
+    expect(summary.map(({ month }) => month)).toEqual(yearMonths(2024));
+    expect(summary[0]?.income).toBe(0);
+    expect(summary[1]?.income).toBe(32_000);
+    expect(summary[2]?.income).toBe(3_000);
+    expect(summary[11]?.income).toBe(0);
+  });
+
+  it("uses salary category IDs and excludes transfers from net cash flow", () => {
+    expect(summarizeCashFlow("2024-02", transactions, ["salary"])).toEqual({
+      month: "2024-02",
+      salary: 30_000,
+      income: 32_000,
+      expenses: 19_000,
+      debtPayments: 7_500,
+      netCashFlow: 5_500,
+      savingsRate: 5_500 / 32_000,
+    });
+    expect(
+      summarizeCashFlow("2024-03", transactions, ["salary"]),
+    ).toMatchObject({
+      salary: 3_000,
+      income: 3_000,
+      expenses: 0,
+      debtPayments: 0,
+      netCashFlow: 3_000,
+      savingsRate: 1,
+    });
+    expect(
+      summarizeCashFlow("2024-02", transactions, ["salary", "refund"]).salary,
+    ).toBe(32_000);
+  });
+
+  it("returns null savings rate with zero income, including expense-only periods", () => {
+    expect(
+      summarizeCashFlow("2024-01", transactions, ["salary"]),
+    ).toMatchObject({
+      salary: 0,
+      netCashFlow: 0,
+      savingsRate: null,
+    });
+    const expenses = transactions.filter(
+      (transaction) => transaction.type === "expense",
+    );
+    expect(summarizeCashFlow("2024-02", expenses, ["salary"])).toMatchObject({
+      netCashFlow: -19_000,
+      savingsRate: null,
+    });
   });
 });
 

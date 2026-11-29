@@ -1,6 +1,6 @@
 import type { DomainFunctions } from "../contracts/domain";
-import { balanceSnapshot, netWorthAt } from "./balances";
-import { monthEnd, monthKey, yearMonths } from "./calendar";
+import { balanceSnapshot } from "./balances";
+import { monthEnd, yearMonths } from "./calendar";
 import { checkedMoney, minorUnits } from "./money";
 
 export const netWorthHistory: DomainFunctions["netWorthHistory"] = (
@@ -9,10 +9,7 @@ export const netWorthHistory: DomainFunctions["netWorthHistory"] = (
   today,
 ) => {
   const months = yearMonths(year);
-  let previous =
-    year > 1
-      ? netWorthAt(ledger, monthEnd(monthKey(year - 1, 12))).netWorth
-      : null;
+  let previous: number | null = null;
   return months.map((month) => {
     if (month > today.slice(0, 7)) {
       return { month, snapshot: null };
