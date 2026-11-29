@@ -1,7 +1,6 @@
 export const site = {
   name: "Talaan",
-  // [NEEDS HUMAN] Set the production origin after the domain is confirmed.
-  url: null as string | null,
+  url: "https://talaan.pages.dev",
   // [NEEDS HUMAN] Set the final human-approved tagline.
   tagline: null as string | null,
   publicNav: [

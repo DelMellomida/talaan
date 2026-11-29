@@ -3,5 +3,14 @@ import { defineConfig } from "astro/config";
 
 export default defineConfig({
   output: "static",
-  integrations: [preact()],
+  integrations: [preact({
+    compat: true
+  })],
+  vite: {
+    esbuild: {
+      jsxFactory: "h",
+      jsxFragment: "Fragment",
+      jsxImportSource: "preact",
+    },
+  },
 });
