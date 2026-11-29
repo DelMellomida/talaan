@@ -24,3 +24,10 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm e2e
+        env:
+          ASTRO_TELEMETRY_DISABLED: 1
+      - name: Check public-page Lighthouse scores
+        if: ${{ hashFiles('dist/**/*.html') != '' }}
+        run: pnpm lighthouse
