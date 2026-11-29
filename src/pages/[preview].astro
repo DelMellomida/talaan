@@ -1,18 +1,11 @@
 ---
-import type { ComponentType } from "preact";
 import PublicLayout from "../layouts/PublicLayout.astro";
+import PreviewIsland from "../components/site/PreviewIsland";
 
 // Astro ignores direct page filenames beginning with an underscore.
 export function getStaticPaths() {
   return [{ params: { preview: "_design" } }];
 }
-
-const modules = import.meta.glob<{ DesignPreview: ComponentType }>(
-  "../components/ui/DesignPreview.tsx",
-  { eager: true },
-);
-const DesignPreview =
-  modules["../components/ui/DesignPreview.tsx"]?.DesignPreview;
 ---
 
 <PublicLayout
@@ -21,15 +14,5 @@ const DesignPreview =
   path="/_design"
   noindex
 >
-  <h1>Design preview</h1>
-  {
-    DesignPreview ? (
-      <DesignPreview />
-    ) : (
-      <p>
-        Component examples will appear here when the Design System preview is
-        available.
-      </p>
-    )
-  }
+  <PreviewIsland client:load />
 </PublicLayout>
