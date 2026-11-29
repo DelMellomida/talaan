@@ -59,3 +59,5 @@ Node 24.14.1 and pnpm 10.33.0 were used for local verification.
 ## Requests to other roles
 
 - Orchestrator: independently verify the gate, review contracts, collect ADR approval, and route the workbook and architecture-map questions.
+- Data Layer: document exactly which tables and fields will be encrypted. Keep the lock flag and idle timeout readable before unlock. Choose and document the multi-tab coordination mechanism.
+- Data Layer and Security: apply the app lock's minimum passphrase length and PBKDF2 work-factor floor to encrypted backups. Security verifies both requirements and reviews Data Layer's multi-tab mechanism.

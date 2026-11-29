@@ -36,3 +36,9 @@
 ## Requests to other roles
 
 - Orchestrator should present all five ADRs for approval before merging Phase 0.
+
+## Approved Phase 1 requirements for ADR 005
+
+- Data Layer must enumerate every table and field that will be encrypted. The lock flag and idle timeout remain readable before unlock.
+- Encrypted backups must use the same minimum passphrase length and PBKDF2 work-factor floor as the app lock. Security verifies both.
+- Data Layer selects the multi-tab coordination mechanism. Security reviews the selection.
