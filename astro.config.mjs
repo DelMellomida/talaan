@@ -3,9 +3,7 @@ import { defineConfig } from "astro/config";
 
 export default defineConfig({
   output: "static",
-  integrations: [preact({
-    compat: true
-  })],
+  integrations: [preact({ compat: true })],
   vite: {
     esbuild: {
       jsxFactory: "h",
