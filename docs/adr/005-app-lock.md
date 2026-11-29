@@ -14,7 +14,7 @@ Require at least 15 characters, with a strength hint recommending several unrela
 
 ## Migration and lock lifecycle
 
-Prompt users to create and verify a backup before enabling, disabling, or rotating the lock. Write migration output to a new destination store. Enabling and rotating write an encrypted destination. Disabling writes a plaintext destination. Verify every record against the source before switching active stores. Enabling and rotating require decrypting and authenticating every destination record. Disabling requires decrypting and authenticating every source record, then checking that the destination contains the same data. Quiesce writes and coordinate tabs during migration. Switch the active store only after verification, preserve the intact old store until explicit user confirmation, then remove it. Disclose when a plaintext copy exists during the transition and that deleting a browser store provides no guarantee of physical erasure. Report encryption as complete only after plaintext source removal.
+Prompt users to download and verify a backup before enabling, disabling, or rotating the lock. Write migration output to a new destination store. Enabling and rotating write an encrypted destination. Disabling writes a plaintext destination. Verify every record against the source before switching active stores. Enabling and rotating require decrypting and authenticating every destination record. Disabling requires decrypting and authenticating every source record, then checking that the destination contains the same data. Quiesce writes and coordinate tabs during migration. Switch the active store only after verification, preserve the intact old store until explicit user confirmation, then remove it. Disclose when a plaintext copy exists during the transition and that deleting a browser store provides no guarantee of physical erasure. Report encryption as complete only after plaintext source removal.
 
 Drop active key and decrypted data references on lock and reload. Provide a **Lock now** action and configurable idle auto-lock with a five-minute default. Coordinate across tabs so a stale tab cannot keep using unlocked data or write into a retired store after lock, rotation, or migration.
 
@@ -26,7 +26,7 @@ Offer encrypted export first. Warn that plaintext JSON, CSV, and XLSX exports ar
 
 ## Verification and release
 
-Implement behind a feature flag after the core app works. Test wrong passphrases, key-check authentication, record tampering and substitution, plaintext absence and index absence at rest, interrupted enable/disable/rotation, recovery, stale tabs, manual and idle locking, export warnings, and the phone unlock benchmark. Make the v1 go/no-go decision at the end of Phase 2. Ship the lock in v1 only if every gate passes and Security & Privacy signs off. Otherwise defer it to v1.1. The lock requires encryption at rest in either release.
+Implement behind a feature flag after the core app works. Test wrong passphrases, key-check authentication, record tampering and substitution, plaintext absence and index absence at rest, interrupted enable/disable/rotation, restoring from a backup, stale tabs, manual and idle locking, export warnings, and the phone unlock benchmark. Make the v1 go/no-go decision at the end of Phase 2. Ship the lock in v1 only if every gate passes and Security & Privacy signs off. Otherwise defer it to v1.1. The lock requires encryption at rest in either release.
 
 References:
 
