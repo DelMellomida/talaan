@@ -122,6 +122,104 @@ async function syntheticLegacyWorkbook(): Promise<ArrayBuffer> {
   return new Uint8Array(await workbook.xlsx.writeBuffer()).buffer;
 }
 
+function syntheticDataWithGoals(): ReturnType<typeof demoData> {
+  const sample = demoData(settings);
+  return {
+    ...sample,
+    accounts: [
+      ...sample.accounts,
+      {
+        id: "synthetic-investment",
+        name: "Synthetic Investment",
+        kind: "investment" as const,
+        accountTypeId: "investment",
+        openingBalance: 500_000,
+      },
+      {
+        id: "synthetic-checking",
+        name: "Synthetic Checking",
+        kind: "checking" as const,
+        accountTypeId: "checking",
+        openingBalance: 1_200_000,
+      },
+      {
+        id: "synthetic-loan-account-2",
+        name: "Synthetic Loan Account 2",
+        kind: "loan" as const,
+        accountTypeId: "loan",
+        openingBalance: 0,
+      },
+    ],
+    transactions: [
+      ...sample.transactions,
+      {
+        id: "synthetic-income-2",
+        date: "2025-02-10",
+        description: "Synthetic freelance",
+        type: "income" as const,
+        accountId: "demo-cash",
+        categoryId: "salary",
+        amount: 1_500_000,
+      },
+      {
+        id: "synthetic-transfer-2",
+        date: "2025-02-11",
+        description: "Synthetic checking to investment",
+        type: "transfer" as const,
+        accountId: "synthetic-checking",
+        toAccountId: "synthetic-investment",
+        categoryId: null,
+        amount: 300_000,
+      },
+    ],
+    loans: [
+      ...sample.loans,
+      {
+        id: "synthetic-loan-2",
+        accountId: "synthetic-loan-account-2",
+        principal: 2_000_000,
+        annualRate: "0.06",
+        termMonths: 24,
+        startDate: "2025-01-01",
+        paymentsMadeBeforeTracking: 0,
+        extraPrincipalPaid: 50_000,
+      },
+    ],
+    budgets: [
+      ...sample.budgets,
+      {
+        id: "synthetic-budget-2",
+        categoryId: "utilities",
+        monthlyAmount: 600_000,
+      },
+    ],
+    goals: [
+      ...sample.goals,
+      {
+        id: "synthetic-goal-2",
+        name: "Synthetic House Down Payment",
+        targetAmount: 5_000_000,
+        targetDate: "2027-12-31",
+        linkedAccountId: "demo-savings",
+      },
+    ],
+  };
+}
+
+function syntheticDataWithGoalsAndNewCategory() {
+  const base = syntheticDataWithGoals();
+  return {
+    ...base,
+    settings: {
+      ...settings,
+      categories: [
+        ...settings.categories,
+        { id: "utilities", name: "Utilities", kind: "expense" as const, archived: false },
+      ],
+    },
+  };
+}
+
 describe("local XLSX processing", () => {
   it("round-trips the versioned backup including strings that look like formulas", async () => {
     const sample = demoData(settings);
@@ -208,5 +306,109 @@ describe("local XLSX processing", () => {
         { id: "fixture-6", categoryId: "groceries", monthlyAmount: 24_050 },
       ],
     });
+  });
+
+  it("round-trips full synthetic dataset with all entity types through XLSX export/import", async () => {
+    const data = syntheticDataWithGoalsAndNewCategory();
+    const backup = makeBackup(data, "2025-02-15T00:00:00.000Z");
+    const file = await exportBackupXlsx(backup);
+    const restored = await parseBackupXlsx(Uint8Array.from(file).buffer);
+    expect(restored.format).toBe("talaan-backup");
+    expect(restored.version).toBe(1);
+    expect(restored.data.accounts).toHaveLength(7);
+    expect(restored.data.transactions).toHaveLength(6);
+    expect(restored.data.loans).toHaveLength(2);
+    expect(restored.data.budgets).toHaveLength(2);
+    expect(restored.data.goals).toHaveLength(2);
+    expect(restored.data.settings.categories).toHaveLength(3);
+    expect(restored.data.accounts.find((a) => a.id === "synthetic-investment")).toEqual(
+      data.accounts.find((a) => a.id === "synthetic-investment"),
+    );
+    expect(restored.data.goals.find((g) => g.id === "synthetic-goal-2")).toEqual(
+      data.goals.find((g) => g.id === "synthetic-goal-2"),
+    );
+  });
+
+  it("round-trips backup with zero-rate loan and all account kinds", async () => {
+    const data = demoData(settings);
+    const zeroRateLoan = {
+      id: "zero-rate-loan",
+      accountId: "zero-rate-loan-account",
+      principal: 1_000_000,
+      annualRate: "0",
+      termMonths: 12,
+      startDate: "2025-01-01" as const,
+      paymentsMadeBeforeTracking: 0,
+      extraPrincipalPaid: 0,
+    };
+    const extendedData = {
+      ...data,
+      loans: [...data.loans, zeroRateLoan],
+      accounts: [
+        ...data.accounts,
+        {
+          id: "zero-rate-loan-account",
+          name: "Zero Rate Loan Account",
+          kind: "loan" as const,
+          accountTypeId: "loan",
+          openingBalance: 0,
+        },
+      ],
+    };
+    const backup = makeBackup({ ...extendedData, settings }, "2025-03-01T00:00:00.000Z");
+    const file = await exportBackupXlsx(backup);
+    const restored = await parseBackupXlsx(Uint8Array.from(file).buffer);
+    const restoredZeroRate = restored.data.loans.find((l) => l.id === "zero-rate-loan");
+    expect(restoredZeroRate).toBeDefined();
+    expect(restoredZeroRate!.annualRate).toBe("0");
+  });
+
+  it("preserves integer centavo amounts exactly through XLSX round-trip", async () => {
+    const data = demoData(settings);
+    const precisionAmounts = {
+      accounts: data.accounts.map((a, i) => ({
+        ...a,
+        openingBalance: [100_000, 200_500, 300_075, 400_001, 500_999][i] ?? a.openingBalance,
+      })),
+      transactions: data.transactions.map((t, i) => ({
+        ...t,
+        amount: [99_999, 100_001, 50_050, 75_575][i] ?? t.amount,
+      })),
+      loans: data.loans.map((l) => ({
+        ...l,
+        principal: 1_234_567,
+        extraPrincipalPaid: 76_543,
+      })),
+      budgets: data.budgets.map((b) => ({
+        ...b,
+        monthlyAmount: 450_050,
+      })),
+      goals: data.goals.map((g) => ({
+        ...g,
+        targetAmount: 1_234_567,
+      })),
+    };
+    const backup = makeBackup({ ...precisionAmounts, settings }, "2025-04-01T00:00:00.000Z");
+    const file = await exportBackupXlsx(backup);
+    const restored = await parseBackupXlsx(Uint8Array.from(file).buffer);
+    for (const account of restored.data.accounts) {
+      expect(Number.isInteger(account.openingBalance)).toBe(true);
+    }
+    for (const tx of restored.data.transactions) {
+      expect(Number.isInteger(tx.amount)).toBe(true);
+    }
+    for (const loan of restored.data.loans) {
+      expect(Number.isInteger(loan.principal)).toBe(true);
+      expect(Number.isInteger(loan.extraPrincipalPaid)).toBe(true);
+    }
+    for (const budget of restored.data.budgets) {
+      expect(Number.isInteger(budget.monthlyAmount)).toBe(true);
+    }
+    for (const goal of restored.data.goals) {
+      expect(Number.isInteger(goal.targetAmount)).toBe(true);
+    }
+    expect(restored.data.accounts[2].openingBalance).toBe(300_075);
+    expect(restored.data.transactions[1].amount).toBe(100_001);
+    expect(restored.data.loans[0].extraPrincipalPaid).toBe(76_543);
   });
 });

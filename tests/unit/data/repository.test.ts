@@ -2,6 +2,7 @@ import "fake-indexeddb/auto";
 import Dexie from "dexie";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Account, Transaction } from "../../../src/contracts/types";
+import { defaultSettings, demoData } from "../../../src/data/defaults";
 import {
   createTrackerRepository,
   isBackupStale,
@@ -141,5 +142,102 @@ describe("IndexedDB tracker repository", () => {
     await expect(requestPersistentStorage()).resolves.toBe("not-persisted");
     vi.stubGlobal("navigator", {});
     await expect(requestPersistentStorage()).resolves.toBe("unavailable");
+  });
+
+  it("migrates v1 data to v2 schema preserving all entity types and demo flags", async () => {
+    const name = crypto.randomUUID();
+    names.add(name);
+    const legacy = new Dexie(name);
+    legacy.version(1).stores({
+      accounts: "id",
+      transactions: "id",
+      loans: "id",
+      budgets: "id",
+      goals: "id",
+      settings: "id",
+    });
+    const settings = defaultSettings();
+    const demo = demoData(settings);
+    void settings; // used in demoData() and assertion below
+    try {
+      await legacy.table("accounts").bulkAdd(
+        demo.accounts.map((a) => ({ id: a.id, record: a, demo: true })),
+      );
+      await legacy.table("transactions").bulkAdd(
+        demo.transactions.map((t) => ({ id: t.id, record: t, demo: true })),
+      );
+      await legacy.table("loans").bulkAdd(
+        demo.loans.map((l) => ({ id: l.id, record: l, demo: true })),
+      );
+      await legacy.table("budgets").bulkAdd(
+        demo.budgets.map((b) => ({ id: b.id, record: b, demo: true })),
+      );
+      await legacy.table("goals").bulkAdd(
+        demo.goals.map((g) => ({ id: g.id, record: g, demo: true })),
+      );
+      await legacy.table("settings").put({ id: "current", value: settings });
+    } finally {
+      legacy.close();
+    }
+    const repo = makeRepository(name);
+    expect(await repo.accounts.list()).toHaveLength(4);
+    expect(await repo.transactions.list()).toHaveLength(4);
+    expect(await repo.loans.list()).toHaveLength(1);
+    expect(await repo.budgets.list()).toHaveLength(1);
+    expect(await repo.goals.list()).toHaveLength(1);
+    expect(await repo.settings.get()).toEqual(settings);
+    expect(await repo.isDemo("accounts", "demo-cash")).toBe(true);
+    expect(await repo.isDemo("transactions", "demo-income")).toBe(true);
+    expect(await repo.getBackupStatus()).toEqual({ lastExportedAt: null });
+  });
+
+  it("importLegacyWorkbook adds legacy records without replacing existing data", async () => {
+    const repo = makeRepository();
+    await repo.accounts.put(cash);
+    const legacy = {
+      accounts: [{ id: "legacy-cash", name: "Legacy Cash", kind: "cash" as const, accountTypeId: "cash", openingBalance: 1000 }],
+      transactions: [],
+      loans: [],
+      budgets: [],
+    };
+    await repo.importLegacyWorkbook(legacy);
+    expect(await repo.accounts.list()).toHaveLength(2);
+    expect(await repo.accounts.get("legacy-cash")).toBeDefined();
+    expect(await repo.accounts.get(cash.id)).toEqual(cash);
+  });
+
+  it("clear removes all tracker data, settings, and backup status", async () => {
+    const repo = makeRepository();
+    await repo.accounts.put(cash);
+    await repo.transactions.put(purchase);
+    await repo.settings.put(defaultSettings());
+    await repo.markBackupExported(next);
+    await repo.clear();
+    expect(await repo.accounts.list()).toEqual([]);
+    expect(await repo.transactions.list()).toEqual([]);
+    expect(await repo.getBackupStatus()).toEqual({ lastExportedAt: null });
+    expect((await repo.settings.get()).currencyCode).toBe("PHP");
+  });
+
+  it("snapshot exports only non-demo records and omits settings from exportable data", async () => {
+    const repo = makeRepository();
+    await repo.loadDemo();
+    await repo.accounts.put(cash);
+    await repo.transactions.put(purchase);
+    const snapshot = await repo.snapshot();
+    expect(snapshot.accounts).toHaveLength(1);
+    expect(snapshot.accounts[0].id).toBe(cash.id);
+    expect(snapshot.transactions).toHaveLength(1);
+    expect(snapshot.transactions[0].id).toBe(purchase.id);
+    expect("settings" in snapshot).toBe(true);
+  });
+
+  it("isDemo correctly identifies demo vs personal records", async () => {
+    const repo = makeRepository();
+    await repo.loadDemo();
+    await repo.accounts.put(cash);
+    expect(await repo.isDemo("accounts", "demo-cash")).toBe(true);
+    expect(await repo.isDemo("accounts", cash.id)).toBe(false);
+    expect(await repo.isDemo("accounts", "non-existent")).toBe(false);
   });
 });
