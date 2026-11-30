@@ -1,40 +1,25 @@
 ---
-import PageShell from "../components/site/PageShell.astro";
+import PublicCopyPage from "../components/site/PublicCopyPage.astro";
 import { faqSchema } from "../components/site/schema";
-import { site } from "../config/site";
-
-const entries = [
-  {
-    question: "Do you need an account?",
-    answer: `${site.name} runs in your browser without an account.`,
-  },
-  {
-    question: "What happens when you clear your browser data?",
-    answer:
-      "Clearing site data deletes the records stored in this browser. Download a backup first so you can restore them later.",
-  },
-  {
-    question: "Can you sync between devices?",
-    answer:
-      "There is no device sync. You can export a backup and import it into another browser.",
-  },
-];
+import { faqEntries } from "../content/site-copy";
 ---
 
-<PageShell
-  path="/faq"
-  summaryHeading={`How does ${site.name} work?`}
-  schema={faqSchema(entries)}
->
+<PublicCopyPage path="/faq" schema={faqSchema(faqEntries)}>
   {
-    entries.map(({ question, answer }) => (
-      <section>
-        <>
-          <h2>{question}</h2>
-          <p>{answer}</p>
-        </>
+    faqEntries.map(({ question, answer }) => (
+      <section class="faq-entry">
+        <h2>{question}</h2>
+        <p>{answer}</p>
       </section>
     ))
   }
-  <p><a href="/privacy">More about privacy</a></p>
-</PageShell>
+</PublicCopyPage>
+
+<style>
+  .faq-entry + .faq-entry {
+    margin-block-start: var(--space-6, 2rem);
+  }
+  .faq-entry p {
+    margin-block-start: var(--space-2, 0.5rem);
+  }
+</style>

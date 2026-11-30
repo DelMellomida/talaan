@@ -1,0 +1,58 @@
+---
+import { pageCopy } from "../../content/site-copy";
+import PageShell from "./PageShell.astro";
+import type { SchemaNode } from "./schema";
+
+interface Props {
+  path: keyof typeof pageCopy;
+  schema?: readonly SchemaNode[];
+}
+
+const { path, schema } = Astro.props;
+const { summaryHeading, lastUpdated, voicePlaceholder, sections, links } =
+  pageCopy[path];
+---
+
+<PageShell {path} {summaryHeading} {lastUpdated} {schema}>
+  <Fragment slot="hero"><slot name="hero" /></Fragment>
+  {
+    sections.map(({ heading, paragraphs }) => (
+      <section class="copy-section">
+        <h2>{heading}</h2>
+        {paragraphs.map((paragraph) => (
+          <p>{paragraph}</p>
+        ))}
+      </section>
+    ))
+  }
+  <slot />
+  {voicePlaceholder && <p class="copy-voice">{voicePlaceholder}</p>}
+  {
+    links.length > 0 && (
+      <ul class="copy-links">
+        {links.map(({ href, label }) => (
+          <li>
+            <a {href}>{label}</a>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</PageShell>
+
+<style>
+  .copy-section + .copy-section {
+    margin-block-start: var(--space-6, 2rem);
+  }
+  .copy-section :is(h2, p) + p,
+  .copy-links li + li {
+    margin-block-start: var(--space-2, 0.5rem);
+  }
+  .copy-voice,
+  .copy-links {
+    margin-block-start: var(--space-5, 1.5rem);
+  }
+  .copy-links {
+    padding-inline-start: 1.25rem;
+  }
+</style>

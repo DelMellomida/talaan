@@ -7,11 +7,21 @@ import type { SchemaNode } from "./schema";
 interface Props {
   path: PublicPath;
   summaryHeading: string;
+  lastUpdated?: string;
   schema?: readonly SchemaNode[];
 }
 
-const { path, summaryHeading, schema } = Astro.props;
+const {
+  path,
+  summaryHeading,
+  lastUpdated = "2026-11-29",
+  schema,
+} = Astro.props;
 const { title, description } = publicPages[path];
+const displayDate = new Intl.DateTimeFormat("en-PH", {
+  dateStyle: "long",
+  timeZone: "UTC",
+}).format(new Date(lastUpdated));
 const breadcrumbs =
   path === "/"
     ? []
@@ -33,7 +43,7 @@ const breadcrumbs =
   </header>
   <div class="page-content"><slot /></div>
   <p class="updated">
-    Last updated <time datetime="2026-11-29">November 29, 2026</time>
+    Last updated <time datetime={lastUpdated}>{displayDate}</time>
   </p>
 </PublicLayout>
 

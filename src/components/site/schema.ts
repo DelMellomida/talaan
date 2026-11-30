@@ -1,5 +1,5 @@
 import { site } from "../../config/site";
-import { publicUrl } from "./site-pages";
+import { publicPages, publicUrl } from "./site-pages";
 
 export type SchemaNode = { "@type": string; [key: string]: unknown };
 export type Breadcrumb = { name: string; path: string };
@@ -30,8 +30,7 @@ export function identityGraph(): SchemaNode[] {
       url,
       applicationCategory: "FinanceApplication",
       operatingSystem: "Web browser",
-      description:
-        "A private money tracker that stores your records in your browser.",
+      description: publicPages["/"].description,
       offers: { "@type": "Offer", price: 0, priceCurrency: "PHP" },
     },
   ];
