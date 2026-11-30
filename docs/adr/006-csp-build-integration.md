@@ -1,12 +1,12 @@
 # ADR 006 — Strict CSP for Astro static output on Cloudflare Pages
 
-**Status:** Revised proposal awaiting Security & Privacy review and human approval
+**Status:** Approved for local implementation and testing
 
 **Date:** 2026-11-30
 
 ## Decision
 
-Keep the full CSP in `public/_headers` as the baseline for Cloudflare Pages. It allows same-origin external scripts and styles and blocks inline event handlers, inline style attributes, and third-party resources. The build may emit exact, response-scoped SHA-256 exceptions for reviewed framework output that cannot be externalized using the supported Astro version.
+Keep the full CSP in `public/_headers` as the baseline for Cloudflare Pages, the approved production target in [ADR 002](002-cloudflare-hosting.md). It allows same-origin external scripts and styles and blocks inline event handlers, inline style attributes, and third-party resources. The build may emit exact, response-scoped SHA-256 exceptions for reviewed framework output that cannot be externalized using the supported Astro version.
 
 ### Prefer supported Astro behavior
 
@@ -33,10 +33,12 @@ Validate the baseline, generated path rules, and the completed `dist/_headers`. 
 
 Use directory-style Astro HTML and treat the slash-ending path as the canonical terminal URL for directory routes. The routing table below is the intended behavior and needs Pages preview verification. Documented Pages behavior redirects the explicit `index.html` alias. If slashless behavior differs from the intended redirect, use a supported exact redirect or explicitly map an independently verified terminal alias to the same reviewed file and policy. Keep each alias disposition explicit in the reviewed manifest. Retain the top-level `404.html` so unmatched paths do not fall back to home.
 
+The developer design page is preview-only. Fail the production build if its output contains the design page, any of its route or alias exceptions, or any hashes admitted only for that preview. In production, `/_design`, `/_design/`, and `/_design/index.html` must receive the baseline 404 response. If the app independently needs an identical framework hash, its reviewed app allowlist entry must justify it separately.
+
 | Request | Expected outcome and effective CSP |
 |---|---|
-| `/_design/` when the design preview file is included | Terminal HTML. Receives only the reviewed hashes for its exact file, if needed. |
-| `/_design`, `/_design/index.html` | Redirect to `/_design/`. Verify status and `Location`, then fetch the terminal response separately. |
+| `/_design/` in a developer preview build | Terminal HTML. Receives only the reviewed hashes for its exact file, if needed. |
+| `/_design`, `/_design/index.html` in a developer preview build | Redirect to `/_design/`. Verify status and `Location`, then fetch the terminal response separately. |
 | `/app/` after the app exists | Terminal app HTML. Receives only its own reviewed hashes if needed. Require app noindex independently of preview-wide noindex. |
 | `/app`, `/app/index.html` after the app exists | Redirect to `/app/`. Verify status and `Location`, then fetch the terminal response separately. |
 | `/app`, `/app/`, `/app/index.html` before the app exists | Missing-route response uses the baseline. Emit no app CSP exceptions before there is approved output. |
@@ -47,10 +49,10 @@ Test all registered paths without automatically following redirects. Check statu
 
 ## Approval and verification order
 
-1. Security & Privacy reviews this proposal, including the route and alias policy. Present the reviewed proposal to the human for approval before implementation.
-2. After approval, implement locally and run the build, allowlist failure cases, manifest reproducibility, rule-limit and overlap validation, and browser tests using an enforcing static-host harness that applies the generated headers. Verify hydration, no unexpected CSP violations, baseline controls and a deliberate blocked inline script. A generic Astro preview does not model Pages replacement semantics.
-3. Request separate authorization for a Cloudflare Pages preview. On the authorized preview, verify one effective CSP header value with the unchanged baseline directives and only the expected route hashes. Exercise each exact path and alias, public and neighboring pages, fingerprinted assets and 404s, and verify both hydration and blocked unapproved inline content. Use synthetic data only.
-4. Obtain final Security & Privacy sign-off on the allowlist, manifest, local proof, and preview response evidence before production release.
+1. Security & Privacy reviewed the proposal. The human approved local implementation and testing subject to the requirements in this ADR.
+2. Run the production and preview builds locally. Verify production exclusion, allowlist failure cases, manifest reproducibility, rule-limit and overlap validation, and browser behavior using an enforcing static-host harness that applies the generated headers. Interact with a real hydrated control and assert its state change. In a disposable synthetic test, demonstrate that the enforcing header blocks an unapproved inline script and that its marker does not execute. Keep that test payload out of deployable artifacts. A generic Astro preview does not model Pages replacement semantics.
+3. Request separate authorization for an actual Cloudflare Pages preview. On the authorized preview, verify one full authoritative effective CSP response header with the unchanged baseline directives and only the expected route hashes. Verify non-CSP headers remain unchanged by the override, with their expected values for each affected response. Exercise each exact path and alias, public and neighboring pages, fingerprinted assets and 404s. Interact with a real hydrated control and demonstrate the blocked unapproved inline script in a disposable synthetic test. Verify expected browser behavior and no unexpected CSP violations. Use synthetic data only.
+4. Production release requires final Security & Privacy sign-off on the allowlist, manifest, local proof, production exclusion, and actual preview response evidence.
 
 ## References
 
