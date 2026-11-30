@@ -1,30 +1,31 @@
 ---
-import type { ComponentType } from "preact";
-
-const modules = import.meta.glob<{ HandmadeSlot: ComponentType }>(
-  "../ui/feedback.tsx",
-  { eager: true },
-);
-const HandmadeSlot = modules["../ui/feedback.tsx"]?.HandmadeSlot;
+import illustrationStyle from "./temporary-ledger.css?url&no-inline";
 ---
 
-{
-  HandmadeSlot ? (
-    <HandmadeSlot />
-  ) : (
-    <aside class="handmade">
-      [NEEDS HUMAN: hand-made asset] <span>TODO</span>
-    </aside>
-  )
-}
-
-<style>
-  .handmade {
-    border: 1px dashed var(--outline, #5b6475);
-    min-block-size: 5rem;
-    padding: 1rem;
-  }
-  .handmade span {
-    display: block;
-  }
-</style>
+<!-- [NEEDS HUMAN] Replace the temporary illustration with the final hand-made asset. -->
+<link rel="stylesheet" href={illustrationStyle} />
+<figure class="site-temporary-ledger">
+  <svg
+    width="640"
+    height="240"
+    viewBox="0 0 640 240"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <rect class="ledger-surface" width="640" height="240"></rect>
+    <path class="ledger-brand" d="M0 0h220v240H0z"></path>
+    <path
+      class="ledger-mark"
+      d="M49 58h122v124H49zM49 96h122m-81 0v86m-22-48h8m29-1h46m-46 25h29"
+    ></path>
+    <path class="ledger-rule" d="M259 86h343m-343 46h343m-343 46h343m-109-92v92"
+    ></path>
+    <path
+      class="ledger-ink"
+      d="M260 48h113v9H260zM260 104h159v7H260zM260 150h129v7H260z"></path>
+    <path
+      class="ledger-brand"
+      d="M513 104h89v7h-89zM538 150h64v7h-64zM561 195h41v7h-41z"></path>
+  </svg>
+  <figcaption>Temporary illustration</figcaption>
+</figure>
