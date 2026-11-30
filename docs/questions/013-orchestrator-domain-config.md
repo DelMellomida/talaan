@@ -2,6 +2,8 @@
 
 **Status:** Answered by the human on 2026-11-30. Action assigned to Architect.
 
+The human subsequently confirmed Cloudflare Pages as the deployment target for this URL. Reconcile ADR 002 and the proposed CSP integration ADR with that target before deployment. The production origin is already configured.
+
 ## Decision
 
 The site origin is the free Cloudflare Pages subdomain:
