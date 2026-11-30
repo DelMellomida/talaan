@@ -12,9 +12,9 @@ Last updated: 2026-11-30
 | 1 | Headers, CSP, threat model | Security | agent/security | merged (draft) | [Phase 1](handoffs/005-security-phase-one.md) | Merged at `a337428`. Draft baseline; release sign-off deferred to end of Phase 2. Open: Q003 (CSP build integration), Q004 (dependency audit). |
 | 1 | Dexie, backup, import/export | Data Layer | agent/data-layer | merged | [Phase 1](handoffs/016-data-layer-phase-one.md) | Merged at `43a8a3c`, after Design, Site, and Security. QA later recorded a passing integrated build. |
 | 1 | Test harness | QA | agent/qa | merged | [Phase 1](handoffs/017-qa-phase-one.md) | Merged at `8770ba5`. Integrated checks passed except Lighthouse SEO on the developer preview. |
-| 2 | App screens | App UI | agent/app-ui | not started | | |
-| 2 | Copy, guides, README | Content & Docs | agent/content-docs | not started | | |
-| 2 | E2E specs | QA | agent/qa | blocked on screens | | |
+| 2 | App screens | App UI | agent/app-ui | in progress | | First slice: onboarding, accounts, keyboard-first transactions, and dashboard. |
+| 2 | Copy, guides, README | Content & Docs | agent/content-docs | in progress | | Site copy, guides, and release documentation. |
+| 2 | E2E specs | QA | agent/qa | in progress | | Prepare demo fixtures and verify real flows as screens land. |
 | 3 | Hardening + audits | Orchestrator | main | blocked on 2 | | |
 
 ## Open human questions
@@ -25,6 +25,8 @@ Last updated: 2026-11-30
 - The [Architect audit handoff](handoffs/015-architect-phase1-closeout.md) reports critical and high findings cleared. Security review remains open for the remaining moderate ExcelJS dependency finding.
 
 ## Phase 2 handoff notes
+
+- Phase 2 started from GitHub checkpoint `55cefec` on `agent/orchestrator`.
 - App UI: show the all-transfer monthly total as "Total transfers". Keep January's net-worth change blank.
 
 ## [NEEDS HUMAN] register
