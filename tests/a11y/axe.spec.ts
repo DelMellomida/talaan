@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { waitForTrackerRoute } from "../e2e/helpers/tracker";
 import { builtRoutes } from "../perf/built-routes.mjs";
 
 const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -25,6 +26,7 @@ for (const route of builtRoutes()) {
       );
       expect(response?.status()).toBe(route === "/404" ? 404 : 200);
       await page.locator("main").waitFor();
+      await waitForTrackerRoute(page, route);
       const result = await new AxeBuilder({ page }).withTags(tags).analyze();
       await info.attach("axe results", {
         body: JSON.stringify(result),

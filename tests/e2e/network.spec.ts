@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { builtRoutes } from "../perf/built-routes.mjs";
 import { guardNetwork } from "./helpers/network-guard";
+import { waitForTrackerRoute } from "./helpers/tracker";
 
 test("privacy guard records and blocks an attempted third-party request", async ({
   context,
@@ -44,6 +45,7 @@ for (const route of builtRoutes()) {
     );
     expect(response?.status()).toBe(route === "/404" ? 404 : 200);
     await page.locator("main").waitFor();
+    await waitForTrackerRoute(page, route);
     expect([...violations]).toEqual([]);
   });
 }
