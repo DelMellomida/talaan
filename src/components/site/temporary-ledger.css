@@ -1,0 +1,42 @@
+.site-temporary-ledger {
+  margin: var(--space-5, 1.5rem) 0 0;
+}
+
+.site-temporary-ledger svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border: 1px solid var(--border, #dde1e8);
+}
+
+.site-temporary-ledger figcaption {
+  margin-block-start: var(--space-2, 0.5rem);
+  color: var(--muted, #5b6475);
+  font-size: 0.875rem;
+}
+
+.site-temporary-ledger .ledger-surface {
+  fill: var(--surface, #ffffff);
+}
+
+.site-temporary-ledger .ledger-brand {
+  fill: var(--brand, #1d3fae);
+}
+
+.site-temporary-ledger .ledger-ink {
+  fill: var(--ink, #12161f);
+}
+
+.site-temporary-ledger .ledger-mark,
+.site-temporary-ledger .ledger-rule {
+  fill: none;
+  stroke-width: 3;
+}
+
+.site-temporary-ledger .ledger-mark {
+  stroke: var(--on-brand, #ffffff);
+}
+
+.site-temporary-ledger .ledger-rule {
+  stroke: var(--border, #dde1e8);
+}
