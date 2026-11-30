@@ -1,5 +1,19 @@
 import { expect, type Page } from "@playwright/test";
 
+export async function waitForTrackerRoute(page: Page, route: string) {
+  if (!/^\/app(?:\/|$)/.test(route)) return;
+
+  await expect(
+    page.getByRole("navigation", { name: "Tracker screens" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Opening your tracker", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "We couldn’t open the tracker" }),
+  ).toHaveCount(0);
+}
+
 type AccountInput = {
   name: string;
   type: string;
