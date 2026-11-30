@@ -4,6 +4,7 @@ import { amountInput, moneyLabel, readAmount } from "../../app/format";
 import {
   domainFunctions,
   ledgerFrom,
+  missingLoanTerms,
   type Mutate,
   type TrackerData,
 } from "../../app/storage";
@@ -61,18 +62,23 @@ export function Accounts({
                 id: "balance",
                 label: "Balance",
                 numeric: true,
-                cell: (account) => (
-                  <span data-testid="account-balance">
-                    {moneyLabel(
-                      domainFunctions.accountBalance(
-                        account,
-                        ledgerFrom(data),
-                        today,
-                      ),
-                      data.settings,
-                    )}
-                  </span>
-                ),
+                cell: (account) =>
+                  missingLoanTerms(account, data.loans) ? (
+                    <a href="/app/loans/" data-testid="loan-needs-terms">
+                      Add loan terms
+                    </a>
+                  ) : (
+                    <span data-testid="account-balance">
+                      {moneyLabel(
+                        domainFunctions.accountBalance(
+                          account,
+                          ledgerFrom(data),
+                          today,
+                        ),
+                        data.settings,
+                      )}
+                    </span>
+                  ),
               },
               {
                 id: "actions",
@@ -89,22 +95,25 @@ export function Accounts({
                       >
                         Edit
                       </Button>
-                      <Button
-                        variant="quiet"
-                        onClick={() => {
-                          void mutate(
-                            (repo) => repo.accounts.remove(account.id),
-                            "Account deleted.",
-                            (repo) => repo.accounts.put(account),
-                          ).then((ok) => {
-                            if (ok && editing?.id === account.id)
-                              setEditing(null);
-                          });
-                        }}
-                        aria-label={`Delete ${account.name}`}
-                      >
-                        Delete
-                      </Button>
+                      {(account.kind !== "loan" ||
+                        missingLoanTerms(account, data.loans)) && (
+                        <Button
+                          variant="quiet"
+                          onClick={() => {
+                            void mutate(
+                              (repo) => repo.accounts.remove(account.id),
+                              "Account deleted.",
+                              (repo) => repo.accounts.put(account),
+                            ).then((ok) => {
+                              if (ok && editing?.id === account.id)
+                                setEditing(null);
+                            });
+                          }}
+                          aria-label={`Delete ${account.name}`}
+                        >
+                          Delete
+                        </Button>
+                      )}
                     </div>
                   ),
               },
@@ -145,6 +154,8 @@ function AccountForm({
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
   const type = data.settings.accountTypes.find((item) => item.id === typeId);
+  const requiresLoanCreation =
+    type?.kind === "loan" && account?.kind !== "loan";
 
   return (
     <form
@@ -153,6 +164,7 @@ function AccountForm({
       noValidate
       onSubmit={async (event) => {
         event.preventDefault();
+        if (requiresLoanCreation) return;
         const form = event.currentTarget;
         const fields = new FormData(form);
         const name = valueOf(fields, "name");
@@ -226,21 +238,29 @@ function AccountForm({
           required
           testId="account-type"
         >
-          {data.settings.accountTypes.map((item) => (
-            <option value={item.id} key={item.id}>
-              {item.label}
-            </option>
-          ))}
+          {data.settings.accountTypes
+            .filter(
+              ({ kind }) =>
+                !account ||
+                (account.kind === "loan" ? kind === "loan" : kind !== "loan"),
+            )
+            .map((item) => (
+              <option value={item.id} key={item.id}>
+                {item.label}
+              </option>
+            ))}
         </SelectField>
-        <InputField
-          name="openingBalance"
-          kind="money"
-          label="Opening balance"
-          initial={amountInput(account?.openingBalance ?? 0)}
-          errors={errors}
-          required
-          testId="account-opening-balance"
-        />
+        {!requiresLoanCreation && (
+          <InputField
+            name="openingBalance"
+            kind="money"
+            label="Opening balance"
+            initial={amountInput(account?.openingBalance ?? 0)}
+            errors={errors}
+            required
+            testId="account-opening-balance"
+          />
+        )}
         {type?.kind === "credit-card" && (
           <>
             <InputField
@@ -272,14 +292,24 @@ function AccountForm({
         )}
       </div>
       <div class="tracker-actions">
-        <Button
-          variant="primary"
-          type="submit"
-          disabled={saving}
-          data-testid="save-account"
-        >
-          {account ? "Save account" : "Add account"}
-        </Button>
+        {requiresLoanCreation ? (
+          <p>
+            Loan accounts and terms are saved together.{" "}
+            <a href="/app/loans/" data-testid="add-loan-link">
+              Go to Loans to add a loan account
+            </a>
+            .
+          </p>
+        ) : (
+          <Button
+            variant="primary"
+            type="submit"
+            disabled={saving}
+            data-testid="save-account"
+          >
+            {account ? "Save account" : "Add account"}
+          </Button>
+        )}
         {account && <Button onClick={close}>Cancel</Button>}
       </div>
     </form>

@@ -1,6 +1,7 @@
 import type { TrackerRepository } from "../contracts/repositories";
 import type { BackupV1 } from "../contracts/backup";
 import type { Ledger } from "../contracts/domain";
+import type { Account, Loan } from "../contracts/types";
 import {
   createTrackerRepository,
   requestPersistentStorage,
@@ -76,10 +77,35 @@ export async function readTracker(
 
 export function ledgerFrom(data: TrackerData): Ledger {
   return {
-    accounts: data.accounts,
+    accounts: data.accounts.filter(
+      (account) => !missingLoanTerms(account, data.loans),
+    ),
     transactions: data.transactions,
     loans: data.loans,
   };
+}
+
+export function missingLoanTerms(
+  account: Account,
+  loans: readonly Loan[],
+): boolean {
+  return (
+    account.kind === "loan" &&
+    !loans.some(({ accountId }) => accountId === account.id)
+  );
+}
+
+export async function addLoanWithAccount(
+  repository: TrackerRepository,
+  account: Account,
+  loan: Loan,
+) {
+  await repository.importLegacyWorkbook({
+    accounts: [account],
+    loans: [loan],
+    budgets: [],
+    transactions: [],
+  });
 }
 
 export type TrackerAction = (repository: TrackerRepository) => Promise<void>;

@@ -6,7 +6,11 @@ import {
   moneyLabel,
   readAmount,
 } from "../../app/format";
-import type { Mutate, TrackerData } from "../../app/storage";
+import {
+  missingLoanTerms,
+  type Mutate,
+  type TrackerData,
+} from "../../app/storage";
 import {
   Button,
   Checkbox,
@@ -64,7 +68,11 @@ export function Transactions({
       selected.has(item.id) && !data.demoIds.has(`transactions:${item.id}`),
   );
   const accounts = data.accounts.filter(
-    ({ id }) => !data.demoIds.has(`accounts:${id}`),
+    (account) =>
+      !data.demoIds.has(`accounts:${account.id}`) &&
+      (!missingLoanTerms(account, data.loans) ||
+        account.id === editing?.accountId ||
+        account.id === editing?.toAccountId),
   );
 
   async function remove(items: readonly Transaction[]) {
