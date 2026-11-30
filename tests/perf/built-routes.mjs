@@ -22,5 +22,5 @@ export function builtRoutes(directory = resolve(cwd(), "dist")) {
 
 /** @param {string} route */
 export function isPublicPage(route) {
-  return route !== "/404" && !/^\/app(?:\/|$)/.test(route);
+  return route !== "/404" && !/^\/(?:app|_design)(?:\/|$)/.test(route);
 }
