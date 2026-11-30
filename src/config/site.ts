@@ -1,8 +1,8 @@
 export const site = {
   name: "Talaan",
   url: "https://talaan.pages.dev",
-  // [TEMPORARY AI-GENERATED] Placeholder tagline — replace with human-approved tagline in Phase 4
-  tagline: "Your money, tracked locally. No accounts, no cloud, no compromises.",
+  // [NEEDS HUMAN: final tagline]
+  tagline: "",
   publicNav: [
     { label: "Home", href: "/" },
     { label: "Features", href: "/features" },
@@ -15,11 +15,7 @@ export const site = {
   appHref: "/app",
 } as const;
 
-// [TEMPORARY AI-GENERATED] Placeholder voice sentences — replace with human-supplied voice in Phase 4
 export const voice = {
-  sentences: [
-    "Talaan is the private finance tracker that stays on your device — no accounts, no sync, no data leaving your browser.",
-    "Built to replace spreadsheets with purpose-built tools for cash, cards, loans, budgets, and net worth over time.",
-    "Your financial data never touches a server. Ever."
-  ]
+  // [NEEDS HUMAN: 2–3 sentences about the app]
+  sentences: [] as readonly string[],
 } as const;
