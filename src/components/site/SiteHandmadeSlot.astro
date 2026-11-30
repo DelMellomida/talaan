@@ -1,41 +1,11 @@
 ---
-const illustration = "/illustration-handmade.svg";
+import { HandmadeSlot } from "../ui";
 ---
 
-<!-- [TEMPORARY AI-GENERATED] Placeholder hand-made asset — replace with real human-supplied asset in Phase 4 -->
-<figure class="site-handmade-illustration">
-  <img
-    src={illustration}
-    alt=""
-    width="400"
-    height="300"
-    loading="lazy"
-    aria-hidden="true"
-  />
-  <figcaption class="visually-hidden">Illustration placeholder</figcaption>
-</figure>
+<div class="artwork-slot"><HandmadeSlot /></div>
 
 <style>
-  .site-handmade-illustration {
-    margin: var(--space-2xl) auto;
-    max-width: 100%;
-  }
-  .site-handmade-illustration img {
-    display: block;
-    width: 100%;
-    height: auto;
-    max-width: 400px;
-    margin: 0 auto;
-  }
-  .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
+  .artwork-slot {
+    margin-block-start: var(--space-6, 2rem);
   }
 </style>
