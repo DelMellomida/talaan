@@ -1,19 +1,18 @@
 import { site } from "../../config/site";
+import { pageCopy } from "../../content/site-copy";
 
 export const publicPages = {
   "/": {
     title: site.name,
-    description: `${site.name} is a private money tracker that stores your records in your browser.`,
+    description: pageCopy["/"].description,
   },
   "/features": {
     title: "Features",
-    description:
-      "Track accounts, expenses, budgets, loans, and net worth in your browser.",
+    description: pageCopy["/features"].description,
   },
   "/how-it-works": {
     title: "How it works",
-    description:
-      "The tracker saves records in this browser. Download a backup to keep a copy you can restore later.",
+    description: pageCopy["/how-it-works"].description,
   },
   "/guides": {
     title: "Guides",
@@ -21,15 +20,15 @@ export const publicPages = {
   },
   "/privacy": {
     title: "Privacy",
-    description: `${site.name} keeps your financial records in this browser. Clearing site data removes those records.`,
+    description: pageCopy["/privacy"].description,
   },
   "/faq": {
     title: "Frequently asked questions",
-    description: `${site.name} runs locally in your browser, with downloadable backups for restoring records.`,
+    description: pageCopy["/faq"].description,
   },
   "/about": {
     title: "About",
-    description: `${site.name} is a private money tracker designed first for people in the Philippines.`,
+    description: pageCopy["/about"].description,
   },
 } as const;
 

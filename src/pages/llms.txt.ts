@@ -9,7 +9,7 @@ export const GET: APIRoute = () => {
   });
   const body = [
     `# ${site.name}`,
-    `> ${publicPages["/"].description} It defaults to Philippine pesos.`,
+    `> ${publicPages["/"].description}`,
     "The public site explains how the tracker organizes accounts, transactions, loans, budgets, savings goals, and net worth. Users can download backups to keep a copy outside the browser.",
     `## Public pages\n\n${links.join("\n")}`,
   ].join("\n\n");
