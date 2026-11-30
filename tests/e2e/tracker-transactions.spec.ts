@@ -62,6 +62,16 @@ async function enterExpenseWithKeyboard(page: Page) {
   await page.keyboard.press("Tab");
   const account = form.getByTestId("transaction-account");
   await expect(account).toBeFocused();
+  await page.keyboard.press("Home");
+  const choices = await account.locator("option").count();
+  for (let step = 0; step < choices; step++) {
+    if (
+      (await account.locator("option:checked").textContent()) ===
+      scenario.accountNames.checking
+    )
+      break;
+    await page.keyboard.press("ArrowDown");
+  }
   await expect(account.locator("option:checked")).toHaveText(
     scenario.accountNames.checking,
   );

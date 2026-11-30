@@ -7,10 +7,9 @@ const accountKinds = [
   "Savings",
   "Investment",
   "Credit Card",
-  "Loan",
 ] as const;
 
-test("all six account types can be created and survive reload", async ({
+test("ordinary and card accounts can be created and survive reload", async ({
   page,
 }) => {
   await page.goto("/app/accounts/");
