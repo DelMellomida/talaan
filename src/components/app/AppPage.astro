@@ -1,0 +1,20 @@
+---
+import { screens, screenPath, type Screen } from "../../app/routes";
+import PublicLayout from "../../layouts/PublicLayout.astro";
+import TrackerApp from "./TrackerApp";
+import appStyle from "./tracker.css?url&no-inline";
+
+const { screen } = Astro.props as { screen: Screen };
+const title = screens.find(([id]) => id === screen)![1];
+---
+
+<PublicLayout
+  title={`${title} | Tracker`}
+  description="Your private tracker for transactions, balances, and budgets."
+  path={screenPath(screen)}
+  noindex
+>
+  <link rel="stylesheet" href={appStyle} />
+  <TrackerApp client:only="preact" {screen} />
+  <noscript>Turn on JavaScript to open the tracker in this browser.</noscript>
+</PublicLayout>
