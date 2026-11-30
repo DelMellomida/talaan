@@ -1,8 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import type { ComponentChildren } from "preact";
+import {
+  useCallback,
+  useEffect,
+  useErrorBoundary,
+  useRef,
+  useState,
+} from "preact/hooks";
 import { localToday } from "../../app/format";
 import { screenPath, screens, type Screen } from "../../app/routes";
 import {
   openTracker,
+  missingLoanTerms,
   readTracker,
   requestPersistentStorage,
   type Mutate,
@@ -11,8 +19,14 @@ import {
   type TrackerData,
 } from "../../app/storage";
 import { Button, EmptyState, Skeleton, Toast } from "../ui";
+import { checkAccent } from "../../styles/accent";
 import { Accounts } from "./Accounts";
+import { Backup } from "./Backup";
 import { Dashboard } from "./Dashboard";
+import { History } from "./History";
+import { Loans } from "./Loans";
+import { Budget, Goals } from "./Planning";
+import { Settings } from "./Settings";
 import { Transactions } from "./Transactions";
 
 export default function TrackerApp({ screen }: { screen: Screen }) {
@@ -51,6 +65,23 @@ export default function TrackerApp({ screen }: { screen: Screen }) {
     };
   }, [attempt]);
 
+  const theme = data?.settings.theme;
+  const accentColor = data?.settings.accentColor;
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme) root.dataset.theme = theme;
+    const accent = accentColor ? checkAccent(accentColor) : null;
+    if (accent && accent.background !== "#1d3fae") {
+      root.style.setProperty("--accent", accent.background);
+      root.style.setProperty("--on-accent", accent.foreground);
+    }
+    return () => {
+      delete root.dataset.theme;
+      root.style.removeProperty("--accent");
+      root.style.removeProperty("--on-accent");
+    };
+  }, [theme, accentColor]);
+
   const mutate = useCallback<Mutate>(async (action, feedback, undo) => {
     const active = repository.current;
     if (!active || changing.current) return false;
@@ -72,9 +103,6 @@ export default function TrackerApp({ screen }: { screen: Screen }) {
           ? "Your change was saved. Reload the tracker to see the updated records."
           : "We couldn't save that change. Check the details and try again. If you are deleting an account, remove records linked to it first.",
       );
-      if (!saved && !undo && feedback === "Change undone.") {
-        setNotice((current) => (current?.undo ? current : undefined));
-      }
       return saved;
     } finally {
       changing.current = false;
@@ -144,28 +172,29 @@ export default function TrackerApp({ screen }: { screen: Screen }) {
               </Button>
             </section>
           )}
+          {(screen === "dashboard" || screen === "net-worth") &&
+            data.accounts.some((account) =>
+              missingLoanTerms(account, data.loans),
+            ) && (
+              <div class="tracker-panel" role="status">
+                Balances exclude loan accounts that are missing their terms.{" "}
+                <a href="/app/loans/">Add their loan terms</a> to include them.
+              </div>
+            )}
           {failure && (
             <div class="tracker-panel" role="alert">
               {failure}
             </div>
           )}
-          {screen === "dashboard" ? (
-            <Dashboard data={data} today={today} mutate={mutate} />
-          ) : screen === "accounts" ? (
-            <Accounts data={data} today={today} mutate={mutate} />
-          ) : screen === "transactions" ? (
-            <Transactions data={data} today={today} mutate={mutate} />
-          ) : (
-            <section class="tracker-panel">
-              <EmptyState
-                title={`${title} is being assembled`}
-                description="This screen is not available in this build yet."
-              />
-              {screen === "backup" && storage === "persisted" && (
-                <p>Persistent browser storage was granted.</p>
-              )}
-            </section>
-          )}
+          <ScreenBoundary>
+            <ScreenContent
+              screen={screen}
+              data={data}
+              today={today}
+              mutate={mutate}
+              storage={storage}
+            />
+          </ScreenBoundary>
         </>
       )}
       <Toast
@@ -181,4 +210,57 @@ export default function TrackerApp({ screen }: { screen: Screen }) {
       />
     </div>
   );
+}
+
+function ScreenBoundary({ children }: { children: ComponentChildren }) {
+  const [error, retry] = useErrorBoundary();
+  return error ? (
+    <section class="tracker-panel">
+      <EmptyState
+        title="We couldn’t show this screen"
+        description="Your records are still stored in this browser. Try again or open Backup and import to save a copy."
+        action={<Button onClick={retry}>Try again</Button>}
+      />
+    </section>
+  ) : (
+    <>{children}</>
+  );
+}
+
+function ScreenContent({
+  screen,
+  data,
+  today,
+  mutate,
+  storage,
+}: {
+  screen: Screen;
+  data: TrackerData;
+  today: ReturnType<typeof localToday>;
+  mutate: Mutate;
+  storage?: PersistenceStatus;
+}) {
+  const props = { data, today, mutate };
+  switch (screen) {
+    case "dashboard":
+      return <Dashboard {...props} />;
+    case "accounts":
+      return <Accounts {...props} />;
+    case "transactions":
+      return <Transactions {...props} />;
+    case "loans":
+      return <Loans {...props} />;
+    case "budget":
+      return <Budget {...props} />;
+    case "goals":
+      return <Goals {...props} />;
+    case "monthly":
+      return <History data={data} today={today} />;
+    case "net-worth":
+      return <History data={data} today={today} netWorth />;
+    case "settings":
+      return <Settings data={data} mutate={mutate} />;
+    case "backup":
+      return <Backup data={data} mutate={mutate} storage={storage} />;
+  }
 }

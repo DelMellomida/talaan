@@ -15,6 +15,10 @@ const title = screens.find(([id]) => id === screen)![1];
   noindex
 >
   <link rel="stylesheet" href={appStyle} />
-  <TrackerApp client:only="preact" {screen} />
+  <TrackerApp client:only="preact" {screen}>
+    <div slot="fallback" class="tracker-panel" role="status">
+      Opening your tracker…
+    </div>
+  </TrackerApp>
   <noscript>Turn on JavaScript to open the tracker in this browser.</noscript>
 </PublicLayout>
