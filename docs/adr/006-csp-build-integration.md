@@ -1,112 +1,64 @@
-# ADR 006 — CSP/build integration for strict Cloudflare headers
+# ADR 006 — Strict CSP for Astro static output on Cloudflare Pages
 
-**Status:** Proposed (awaiting Security review and human approval)
+**Status:** Revised proposal awaiting Security & Privacy review and human approval
 
 **Date:** 2026-11-30
 
-## Context
-
-The Phase 1 security policy (`public/_headers`) enforces a strict Content-Security-Policy:
-
-```
-Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none';
-  frame-ancestors 'none'; frame-src 'none'; form-action 'none';
-  script-src 'self'; script-src-attr 'none';
-  style-src 'self'; style-src-attr 'none';
-  connect-src 'self'; img-src 'self'; font-src 'self';
-  media-src 'none'; worker-src 'none'; manifest-src 'none'
-```
-
-This policy:
-- Allows only same-origin external scripts and styles (`'self'`)
-- Blocks all inline script execution (`script-src` without `'unsafe-inline'`, hashes, or nonces)
-- Blocks all inline style attributes and `<style>` elements (`style-src` without `'unsafe-inline'`, hashes, or nonces)
-- Blocks inline event handlers (`script-src-attr 'none'`)
-- Blocks inline style attributes (`style-src-attr 'none'`)
-
-The current Astro 7 build emits several categories of inline content that violate this policy:
-
-| Category | Location | Example |
-|----------|----------|---------|
-| Component-scoped `<style>` | Every page | `<style>.page-heading[data-astro-cid-xyz]{...}</style>` |
-| JSON-LD `<script type="application/ld+json">` | Every page | Structured data (non-executable, but still a `<script>` element) |
-| Astro island hydration runtime | `/_design/` and future `/app/` | Multiple inline `<script>` tags for island hydration |
-| Island inline styles | `/_design/` | `<style>astro-island,astro-slot,astro-static-slot{display:contents}</style>` |
-
 ## Decision
 
-We will **externalize all authored scripts and styles** and **scope exact hash-based exceptions only for Astro's required island hydration runtime**.
+Keep the full CSP in `public/_headers` as the baseline for Cloudflare Pages. It allows same-origin external scripts and styles and blocks inline event handlers, inline style attributes, and third-party resources. The build may emit exact, response-scoped SHA-256 exceptions for reviewed framework output that cannot be externalized using the supported Astro version.
 
-### 1. Externalize component-scoped CSS
+### Prefer supported Astro behavior
 
-Astro's component-scoped `<style>` blocks are emitted inline by default. We will configure Astro to extract all CSS to external files using `build.inlineStylesheets: 'never'` (or the equivalent Vite/Rolldown config). This moves all component styles into fingerprinted `/_astro/*.css` files that are covered by `style-src 'self'`.
+- Configure `build.inlineStylesheets: "never"` for authored component styles. Serve authored executable JavaScript and CSS as fingerprinted same-origin assets. Verify the output rather than assuming all scripts are external.
+- Keep structured data in valid, non-executable `<script type="application/ld+json">` elements. Require parsed JSON and HTML-safe serialization that prevents element termination, including escaping literal `<` in serialized data. Restrict JSON-LD to approved page templates. It needs no executable script hash.
+- Inspect the locked Astro and integration versions for their supported handling of hydration scripts and framework styles. Prefer supported externalization. If required framework hydration code or a framework style element remains inline, document its source and review its bytes. Astro's built-in CSP tooling can help inspect framework output, but its generated metadata cannot widen an enforcing HTTP policy or approve a hash. The Pages response header remains authoritative.
+- Preserve the baseline prohibitions on inline attributes. Do not add `unsafe-inline`, `unsafe-hashes`, nonces, or wider source lists.
 
-### 2. JSON-LD structured data
+### Verify output against a reviewed allowlist
 
-`<script type="application/ld+json">` elements are not executable JavaScript — they carry structured data. The CSP `script-src` directive does not apply to non-executable script types. However, to avoid any ambiguity and to keep the HTML clean, we will serialize JSON-LD into a separate `.json` endpoint and reference it via `<link rel="preload" as="fetch" crossorigin>` or keep the inline approach since `type="application/ld+json"` is explicitly excluded from script execution by browsers. **Decision: keep inline JSON-LD** — it is non-executable and does not violate `script-src 'self'`.
+Maintain a reviewed allowlist keyed by exact emitted HTML file, applicable route, script or style element type, and pinned Astro and integration versions. Each entry identifies the upstream source, expected occurrence count, and approved SHA-256 digest of the exact browser-visible element text. Keep source evidence for each entry. Generated HTML is input to validation. It is never an authority for adding exceptions.
 
-### 3. Astro island hydration runtime
+Parse every emitted HTML file and compare the executable inline scripts and style elements to the allowlist. Fail the build on parse errors, missing output, missing or excess occurrences, changed content, any unexpected inline content, inline handlers or style attributes, unknown executable types, or a version mismatch. Classify and validate approved inert JSON-LD separately. Use a parser that preserves script and style text as the browser sees it for CSP purposes, and verify hash behavior on an actual browser. Changes require Security review of the source and allowlist before updating it.
 
-The `/_design/` page (and future `/app/` islands) require inline hydration scripts emitted by Astro's island renderer. These are executable and cannot be easily externalized without significant architectural changes.
+Produce a deterministic manifest of validated HTML files, terminal paths, approved script and style digests, and their sources. Sort entries and deduplicate within each response only. A route receives only the hashes required for the HTML it serves. Unaffected responses inherit the baseline.
 
-**Approach:** Generate SHA-256 hashes of each distinct inline hydration script at build time and inject them into the Cloudflare `_headers` as `'sha256-<hash>'` entries in `script-src`. This keeps the strict policy intact — only the exact bytes produced by the current build are permitted.
+### Emit one complete policy per affected response
 
-Implementation steps:
-- Add a build hook (Astro integration or Vite plugin) that scans `dist/**/*.html` for inline `<script>` elements without `type="application/ld+json"`.
-- Compute SHA-256 hashes of their exact content.
-- Deduplicate hashes across all pages.
-- Generate a `_headers` snippet with `script-src 'self' 'sha256-<hash1>' 'sha256-<hash2>' ...` for the affected routes (initially `/_design/`, later `/app/*`).
-- Merge this snippet with the base `public/_headers` at build time (Astro copies `public/_headers` to `dist/_headers`; we append the hash entries).
+Cloudflare Pages comma-joins header values where matching rules attach the same header. Appending a second CSP value would leave the original policy enforced, so it would still block the inline code. Append exact-path overrides after the existing `/*` baseline. In each affected rule, put `! Content-Security-Policy` first and then emit one complete policy cloned from the baseline with only that response's approved hashes added to `script-src` and `style-src`. Retain all other directives and headers. Keep the rule in the generated `dist/_headers` and the baseline in `public/_headers`.
 
-### 4. Island inline styles
+Validate the baseline, generated path rules, and the completed `dist/_headers`. Reject duplicate or overlapping CSP overrides, duplicate CSP directives, and unexpected wildcard exceptions. Count all header rules in the completed file against Pages' 100-rule limit and validate each line against its 2,000-character limit. Fail the build rather than omit controls or combine policies on overflow. Validate the effective response value on Pages preview before accepting the generator.
 
-The `<style>astro-island,astro-slot,astro-static-slot{display:contents}</style>` is emitted by Astro's island renderer. We will:
-- Check if this can be moved to a global stylesheet (preferred).
-- If not, compute its hash and add a `'sha256-<hash>'` entry to `style-src` for the affected routes.
+### Route and alias policy
 
-### 5. No `'unsafe-inline'`, no nonces
+Use directory-style Astro HTML and treat the slash-ending path as the canonical terminal URL for directory routes. The routing table below is the intended behavior and needs Pages preview verification. Documented Pages behavior redirects the explicit `index.html` alias. If slashless behavior differs from the intended redirect, use a supported exact redirect or explicitly map an independently verified terminal alias to the same reviewed file and policy. Keep each alias disposition explicit in the reviewed manifest. Retain the top-level `404.html` so unmatched paths do not fall back to home.
 
-We will not use `'unsafe-inline'` or CSP nonces. Nonces require server-side template integration (Cloudflare Workers Static Assets does not rewrite HTML). Hashes are static, verifiable, and work with the static hosting model.
+| Request | Expected outcome and effective CSP |
+|---|---|
+| `/_design/` when the design preview file is included | Terminal HTML. Receives only the reviewed hashes for its exact file, if needed. |
+| `/_design`, `/_design/index.html` | Redirect to `/_design/`. Verify status and `Location`, then fetch the terminal response separately. |
+| `/app/` after the app exists | Terminal app HTML. Receives only its own reviewed hashes if needed. Require app noindex independently of preview-wide noindex. |
+| `/app`, `/app/index.html` after the app exists | Redirect to `/app/`. Verify status and `Location`, then fetch the terminal response separately. |
+| `/app`, `/app/`, `/app/index.html` before the app exists | Missing-route response uses the baseline. Emit no app CSP exceptions before there is approved output. |
+| `/`, public pages and guides, `/_astro/` assets | Baseline, unless a later ADR revision explicitly approves a specific HTML file and its exact paths. Navigation aliases must land on a response with the corresponding policy. |
+| `/404.html`, missing paths such as `/app/missing` and `/_design/missing`, and similar paths such as `/apps/` and `/_design-other/` | Custom 404 or the applicable neighboring page, with baseline and zero app/design hashes. Check any redirects separately. |
 
-## Consequences
+Test all registered paths without automatically following redirects. Check status and destination for redirects. Verify the terminal HTML and its complete CSP independently, and confirm that only the intended file and exact path receive the approved hashes. Check affected URLs with representative query strings. Document provider behavior any time an alias changes.
 
-### Positive
-- Strict CSP header policy is preserved — no weakening for build convenience.
-- Hash-based exceptions are minimal, auditable, and tied to exact build output.
-- Externalized CSS improves caching (fingerprinted `/_astro/*.css` files).
-- Security can review the exact hashes and their source code before each release.
+## Approval and verification order
 
-### Negative
-- Build process adds a step to compute and inject hashes.
-- Any change to island hydration output (Astro upgrade, component change) changes hashes — the `_headers` must be regenerated and reviewed.
-- Route-scoped exceptions require careful `_headers` glob matching (e.g., `/_design/*` vs `/app/*`).
-
-## Verification
-
-Before human approval:
-1. Run `pnpm build` and inspect `dist/_headers` for the appended hash entries.
-2. Deploy to a Cloudflare preview and verify CSP enforcement via browser dev tools on:
-   - `/` (home)
-   - `/guides/`, `/about/`, `/faq/`, `/privacy/`, `/features/`, `/how-it-works/`
-   - `/_design/`
-   - Future: `/app/`, `/app/*`
-3. Confirm no CSP violations in console for any page.
-4. Security reviews the generated hashes against source.
-
-## Alternatives considered
-
-| Alternative | Rejected because |
-|-------------|------------------|
-| Add `'unsafe-inline'` to `script-src`/`style-src` | Violates hard constraint: do not loosen CSP to make build pass. |
-| Use CSP nonces | Requires HTML rewriting at edge; Cloudflare Workers Static Assets does not support this. |
-| Externalize all island hydration scripts | Not feasible without forking Astro's island renderer; hashes are the pragmatic minimal exception. |
-| Move all styles to global stylesheet manually | High maintenance burden; `build.inlineStylesheets: 'never'` handles this automatically. |
+1. Security & Privacy reviews this proposal, including the route and alias policy. Present the reviewed proposal to the human for approval before implementation.
+2. After approval, implement locally and run the build, allowlist failure cases, manifest reproducibility, rule-limit and overlap validation, and browser tests using an enforcing static-host harness that applies the generated headers. Verify hydration, no unexpected CSP violations, baseline controls and a deliberate blocked inline script. A generic Astro preview does not model Pages replacement semantics.
+3. Request separate authorization for a Cloudflare Pages preview. On the authorized preview, verify one effective CSP header value with the unchanged baseline directives and only the expected route hashes. Exercise each exact path and alias, public and neighboring pages, fingerprinted assets and 404s, and verify both hydration and blocked unapproved inline content. Use synthetic data only.
+4. Obtain final Security & Privacy sign-off on the allowlist, manifest, local proof, and preview response evidence before production release.
 
 ## References
 
-- [Cloudflare Workers Static Assets headers](https://developers.cloudflare.com/workers/static-assets/headers/)
-- [Astro CSP configuration](https://docs.astro.build/en/guides/csp/)
-- [CSP `script-src` hash-source](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy/script-src#hash-source)
-- `public/_headers` (current policy)
-- `docs/SECURITY.md` §Response headers
-- `docs/questions/003-security-build-csp.md`
+- [Cloudflare Pages custom headers and replacement syntax](https://developers.cloudflare.com/pages/configuration/headers/)
+- [Cloudflare Pages route matching and 404 behavior](https://developers.cloudflare.com/pages/configuration/serving-pages/)
+- [Cloudflare Pages redirects](https://developers.cloudflare.com/pages/configuration/redirects/)
+- [Cloudflare Pages preview deployments](https://developers.cloudflare.com/pages/configuration/preview-deployments/)
+- [Astro inline stylesheet settings](https://docs.astro.build/en/reference/configuration-reference/#buildinlinestylesheets)
+- [Astro CSP configuration](https://docs.astro.build/en/reference/configuration-reference/#securitycsp)
+- [CSP Level 3](https://www.w3.org/TR/CSP3/)
+- `public/_headers`, `docs/SECURITY.md`, and `docs/questions/003-security-build-csp.md`
