@@ -1,0 +1,93 @@
+.tracker {
+  display: grid;
+  gap: var(--space-5);
+  min-inline-size: 0;
+}
+
+.tracker-header,
+.tracker-stack {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.tracker-header h1,
+.tracker-stack :is(h2, h3, p) {
+  margin: 0;
+}
+
+.tracker-header p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.tracker-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.tracker-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--control-size);
+}
+
+.tracker-nav [aria-current="page"] {
+  font-weight: 700;
+  text-decoration-thickness: 0.15rem;
+  text-underline-offset: 0.3rem;
+}
+
+.tracker-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  padding: clamp(var(--space-4), 3vw, var(--space-6));
+  min-inline-size: 0;
+}
+
+.tracker-form-fields,
+.tracker-metrics {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+}
+
+.tracker-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.tracker-chart {
+  display: block;
+  color: var(--brand);
+  inline-size: 100%;
+  block-size: auto;
+  max-block-size: 14rem;
+}
+
+.tracker-metric {
+  margin: 0;
+}
+
+.tracker-metric dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-lead);
+  font-weight: 600;
+}
+
+.tracker .ui-field {
+  min-inline-size: 0;
+}
+
+.tracker [role="alert"] {
+  color: var(--negative);
+}
+
+.tracker .ui-button-group {
+  white-space: normal;
+}
