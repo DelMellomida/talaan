@@ -10,14 +10,17 @@
   },
   "scripts": {
     "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev",
-    "build": "ASTRO_TELEMETRY_DISABLED=1 astro build",
+    "build": "ASTRO_TELEMETRY_DISABLED=1 TALAAN_DESIGN_PREVIEW=0 astro build && node scripts/csp-hashes.mjs",
+    "build:preview": "ASTRO_TELEMETRY_DISABLED=1 TALAAN_DESIGN_PREVIEW=1 astro build && node scripts/csp-hashes.mjs --design-preview",
     "lint": "eslint .",
     "format": "prettier --write .",
     "typecheck": "ASTRO_TELEMETRY_DISABLED=1 astro check",
     "test": "ASTRO_TELEMETRY_DISABLED=1 vitest run",
     "e2e": "playwright test",
     "a11y": "playwright test tests/a11y",
-    "lighthouse": "lhci autorun --config=./lighthouserc.cjs"
+    "lighthouse": "lhci autorun --config=./lighthouserc.cjs",
+    "test:csp:scan": "node scripts/csp-hashes.mjs --check",
+    "preview:csp": "playwright test --config=playwright.csp.config.ts"
   },
   "dependencies": {
     "@astrojs/preact": "^6.1.6",
@@ -37,6 +40,7 @@
     "eslint": "^10.0.0",
     "eslint-plugin-astro": "^1.6.0",
     "fake-indexeddb": "6.2.8",
+    "parse5": "8.1.1",
     "prettier": "^3.6.0",
     "prettier-plugin-astro": "^0.14.1",
     "typescript": "~5.9.0",
