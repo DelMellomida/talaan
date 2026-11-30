@@ -1,31 +1,41 @@
 ---
-import illustrationStyle from "./temporary-ledger.css?url&no-inline";
+const illustration = "/illustration-handmade.svg";
 ---
 
-<!-- [NEEDS HUMAN] Replace the temporary illustration with the final hand-made asset. -->
-<link rel="stylesheet" href={illustrationStyle} />
-<figure class="site-temporary-ledger">
-  <svg
-    width="640"
-    height="240"
-    viewBox="0 0 640 240"
+<!-- [TEMPORARY AI-GENERATED] Placeholder hand-made asset — replace with real human-supplied asset in Phase 4 -->
+<figure class="site-handmade-illustration">
+  <img
+    src={illustration}
+    alt=""
+    width="400"
+    height="300"
+    loading="lazy"
     aria-hidden="true"
-    focusable="false"
-  >
-    <rect class="ledger-surface" width="640" height="240"></rect>
-    <path class="ledger-brand" d="M0 0h220v240H0z"></path>
-    <path
-      class="ledger-mark"
-      d="M49 58h122v124H49zM49 96h122m-81 0v86m-22-48h8m29-1h46m-46 25h29"
-    ></path>
-    <path class="ledger-rule" d="M259 86h343m-343 46h343m-343 46h343m-109-92v92"
-    ></path>
-    <path
-      class="ledger-ink"
-      d="M260 48h113v9H260zM260 104h159v7H260zM260 150h129v7H260z"></path>
-    <path
-      class="ledger-brand"
-      d="M513 104h89v7h-89zM538 150h64v7h-64zM561 195h41v7h-41z"></path>
-  </svg>
-  <figcaption>Temporary illustration</figcaption>
+  />
+  <figcaption class="visually-hidden">Illustration placeholder</figcaption>
 </figure>
+
+<style>
+  .site-handmade-illustration {
+    margin: var(--space-2xl) auto;
+    max-width: 100%;
+  }
+  .site-handmade-illustration img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-width: 400px;
+    margin: 0 auto;
+  }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+</style>

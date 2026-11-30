@@ -1,4 +1,4 @@
-import { site } from "../config/site";
+import { site, voice } from "../config/site";
 
 type CopyRoute =
   "/" | "/features" | "/how-it-works" | "/faq" | "/about" | "/privacy";
@@ -19,7 +19,7 @@ interface PageCopy {
   readonly lastUpdated: string;
   readonly sections: readonly CopySection[];
   readonly links: readonly CopyLink[];
-  readonly voicePlaceholder?: string;
+  readonly voiceSentences?: readonly string[];
 }
 
 const lastUpdated = "2026-11-30";
@@ -29,7 +29,7 @@ export const pageCopy: Readonly<Record<CopyRoute, PageCopy>> = {
     summaryHeading: `What is ${site.name}?`,
     description: `${site.name} is a free personal money tracker that stores your financial records in the browser you use. It starts in Philippine pesos.`,
     lastUpdated,
-    voicePlaceholder: "[NEEDS HUMAN: Home voice sentences]",
+    voiceSentences: voice.sentences,
     sections: [
       {
         heading: "What can you see in one place?",
@@ -120,7 +120,7 @@ export const pageCopy: Readonly<Record<CopyRoute, PageCopy>> = {
     summaryHeading: `Who is ${site.name} for?`,
     description: `${site.name} is an English-language money tracker designed first for people in the Philippines. It starts in Philippine pesos and lets you choose a different currency in Settings.`,
     lastUpdated,
-    voicePlaceholder: "[NEEDS HUMAN: About voice sentences]",
+    voiceSentences: voice.sentences,
     sections: [
       {
         heading: "Why keep a separate money tracker?",

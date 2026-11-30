@@ -9,7 +9,7 @@ interface Props {
 }
 
 const { path, schema } = Astro.props;
-const { summaryHeading, lastUpdated, voicePlaceholder, sections, links } =
+const { summaryHeading, lastUpdated, voiceSentences, sections, links } =
   pageCopy[path];
 ---
 
@@ -26,7 +26,13 @@ const { summaryHeading, lastUpdated, voicePlaceholder, sections, links } =
     ))
   }
   <slot />
-  {voicePlaceholder && <p class="copy-voice">{voicePlaceholder}</p>}
+  {voiceSentences && (
+    <div class="copy-voice">
+      {voiceSentences.map((sentence) => (
+        <p>{sentence}</p>
+      ))}
+    </div>
+  )}
   {
     links.length > 0 && (
       <ul class="copy-links">
