@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { APP_SCENARIO } from "../fixtures/app-scenario";
 
 export async function waitForTrackerRoute(page: Page, route: string) {
   if (!/^\/app(?:\/|$)/.test(route)) return;
@@ -39,6 +40,42 @@ export async function addAccount(page: Page, input: AccountInput) {
   await form.getByTestId("save-account").click();
   await expect(accountRow(page, input.name)).toBeVisible();
   await expect(form.getByTestId("account-name")).toHaveValue("");
+}
+
+type TransactionInput = {
+  description: string;
+  amountMajorUnits: string;
+  account: string;
+} & (
+  | { type: "income" | "expense"; category: "Salary" | "Groceries" }
+  | { type: "transfer" | "debt-payment"; destination: string }
+);
+
+export function transactionDescription(page: Page, description: string) {
+  return page.getByRole("rowheader", { name: description, exact: true });
+}
+
+export async function addTransaction(page: Page, input: TransactionInput) {
+  const form = page.getByTestId("transaction-form");
+  await form.getByTestId("transaction-date").fill(APP_SCENARIO.date);
+  await form.getByTestId("transaction-description").fill(input.description);
+  await form.getByTestId("transaction-type").selectOption(input.type);
+  await form
+    .getByTestId("transaction-account")
+    .selectOption({ label: input.account });
+  if ("category" in input) {
+    await form
+      .getByTestId("transaction-category")
+      .selectOption({ label: input.category });
+  } else {
+    await form
+      .getByTestId("transaction-to-account")
+      .selectOption({ label: input.destination });
+  }
+  await form.getByTestId("transaction-amount").fill(input.amountMajorUnits);
+  await form.getByTestId("save-transaction").click();
+  await expect(transactionDescription(page, input.description)).toBeVisible();
+  await expect(form.getByTestId("transaction-description")).toHaveValue("");
 }
 
 export function pesoLabel(centavos: number) {

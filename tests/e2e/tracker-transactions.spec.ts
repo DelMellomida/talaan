@@ -1,45 +1,15 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { APP_SCENARIO as scenario } from "./fixtures/app-scenario";
 import { guardNetwork } from "./helpers/network-guard";
-import { accountRow, addAccount, pesoLabel } from "./helpers/tracker";
+import {
+  accountRow,
+  addAccount,
+  addTransaction,
+  pesoLabel,
+  transactionDescription,
+} from "./helpers/tracker";
 
 test.use({ timezoneId: "Asia/Manila" });
-
-type TransactionInput = {
-  description: string;
-  amountMajorUnits: string;
-  account: string;
-} & (
-  | { type: "income" | "expense"; category: "Salary" | "Groceries" }
-  | { type: "transfer" | "debt-payment"; destination: string }
-);
-
-function transactionDescription(page: Page, description: string) {
-  return page.getByRole("rowheader", { name: description, exact: true });
-}
-
-async function addTransaction(page: Page, input: TransactionInput) {
-  const form = page.getByTestId("transaction-form");
-  await form.getByTestId("transaction-date").fill(scenario.date);
-  await form.getByTestId("transaction-description").fill(input.description);
-  await form.getByTestId("transaction-type").selectOption(input.type);
-  await form
-    .getByTestId("transaction-account")
-    .selectOption({ label: input.account });
-  if ("category" in input) {
-    await form
-      .getByTestId("transaction-category")
-      .selectOption({ label: input.category });
-  } else {
-    await form
-      .getByTestId("transaction-to-account")
-      .selectOption({ label: input.destination });
-  }
-  await form.getByTestId("transaction-amount").fill(input.amountMajorUnits);
-  await form.getByTestId("save-transaction").click();
-  await expect(transactionDescription(page, input.description)).toBeVisible();
-  await expect(form.getByTestId("transaction-description")).toHaveValue("");
-}
 
 async function tabTo(page: Page, target: Locator) {
   for (let steps = 0; steps < 40; steps++) {
