@@ -1,18 +1,20 @@
-# ADR 002 — Cloudflare Workers Static Assets
+# ADR 002 — Cloudflare Pages
 
 **Status:** Approved
 
 **Date:** 2026-11-29
 
-Deploy the output of `pnpm build` from `dist/` to Cloudflare Workers Static Assets in assets-only mode. Configure Wrangler with `assets.directory` pointing at `./dist` and omit a Worker script entry point. The Cloudflare resource serves static HTML, CSS, JavaScript and assets. The tracker processes and stores financial data in the browser.
+**Updated:** 2026-11-30
 
-Cloudflare's current best practices recommend Workers Static Assets for new sites and explicitly describe script-free deployment. Cloudflare Pages supports static hosting and remains a viable alternative. Workers Static Assets is the documented recommendation for this new project. Use the Workers Free plan and verify applicable asset limits before release. Cloudflare lists ordinary static asset requests as free and unlimited.
+The approved production target is Cloudflare Pages on the Free plan at `https://talaan.pages.dev`. Use `pnpm build` and publish its `dist/` directory as static HTML, CSS, JavaScript, and assets. The deployment uses static Pages only, with no Pages Functions or Worker entry point. The tracker processes and stores financial data in the browser.
 
-Deliver the authored `public/_headers` through Astro's `dist/_headers` output so Cloudflare applies it to static responses. Configure a custom HTML 404 when Site & SEO adds that page. Validate public URLs, redirects, both `/app` and `/app/` noindex behavior, CSP, and live headers in deployment verification. The production domain remains `[NEEDS HUMAN]`.
+Cloudflare currently recommends Workers Static Assets for new static sites and supports script-free deployment of the same Astro output there. Workers Static Assets remains an alternative. The project's approved choice is Pages at the stated production origin, following Cloudflare's supported Astro Pages workflow.
 
-Sources checked on 2026-11-29:
+Ship `public/_headers` as `dist/_headers` so Pages applies the rules to static responses. Before release, verify the Free plan asset limits, custom 404 response, public URLs and redirects, noindex handling of `/app` and `/app/`, and CSP and other HTTP headers on the served responses. This ADR records the target. Deployment and its verification require separate authorization.
 
+Sources checked on 2026-11-30:
+
+- [Deploy Astro to Cloudflare Pages](https://developers.cloudflare.com/pages/framework-guides/deploy-an-astro-site/)
+- [Pages custom response headers](https://developers.cloudflare.com/pages/configuration/headers/)
+- [Pages Free plan limits](https://developers.cloudflare.com/pages/platform/limits/)
 - [Cloudflare's recommendation for new projects](https://developers.cloudflare.com/workers/best-practices/#use-workers-static-assets-for-new-projects)
-- [Static asset routing](https://developers.cloudflare.com/workers/static-assets/)
-- [Custom response headers](https://developers.cloudflare.com/workers/static-assets/headers/)
-- [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/)
