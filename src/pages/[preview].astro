@@ -4,7 +4,9 @@ import PreviewIsland from "../components/site/PreviewIsland";
 
 // Astro ignores direct page filenames beginning with an underscore.
 export function getStaticPaths() {
-  return [{ params: { preview: "_design" } }];
+  const enabled =
+    import.meta.env.DEV || process.env.TALAAN_DESIGN_PREVIEW === "1";
+  return enabled ? [{ params: { preview: "_design" } }] : [];
 }
 ---
 
