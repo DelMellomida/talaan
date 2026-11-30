@@ -12,9 +12,9 @@ Last updated: 2026-11-30
 | 1 | Headers, CSP, threat model | Security | agent/security | merged (draft) | [Phase 1](handoffs/005-security-phase-one.md) | Merged at `a337428`. Draft baseline; release sign-off deferred to end of Phase 2. Open: Q003 (CSP build integration), Q004 (dependency audit). |
 | 1 | Dexie, backup, import/export | Data Layer | agent/data-layer | merged | [Phase 1](handoffs/016-data-layer-phase-one.md) | Merged at `43a8a3c`, after Design, Site, and Security. QA later recorded a passing integrated build. |
 | 1 | Test harness | QA | agent/qa | merged | [Phase 1](handoffs/017-qa-phase-one.md) | Merged at `8770ba5`. Integrated checks passed except Lighthouse SEO on the developer preview. |
-| 2 | App screens | App UI | agent/app-ui | in progress | | First slice: onboarding, accounts, keyboard-first transactions, and dashboard. |
+| 2 | App screens | App UI | agent/app-ui | in progress | | Checkpoint `75300fd`: onboarding, accounts, keyboard-first transactions, and dashboard passed mobile smoke. Remaining screens underway. |
 | 2 | Copy, guides, README | Content & Docs | agent/content-docs | merged | [Phase 2](handoffs/020-content-docs-phase-two.md) | Five static guides and release docs verified. Site & SEO is wiring six page drafts. |
-| 2 | Public-page copy integration | Site & SEO | agent/site-seo | in progress | | Wire Content & Docs copy and keep visible FAQ and schema in sync. |
+| 2 | Public-page copy integration | Site & SEO | agent/site-seo | merged | [Phase 2](handoffs/021-site-seo-phase-two-copy.md) | Six public pages wired. All five visible FAQ entries match the structured data. |
 | 2 | E2E specs | QA | agent/qa | in progress | | Prepare demo fixtures and verify real flows as screens land. |
 | 3 | Hardening + audits | Orchestrator | main | blocked on 2 | | |
 
