@@ -19,8 +19,8 @@ Last updated: 2026-11-30
 
 ## Open human questions
 - Phase 1: Workbook decisions resolved. See [sanitized parity evidence and approved app rules](questions/011-orchestrator-workbook-parity.md).
-- Q013 answered: Cloudflare Pages at `https://talaan.pages.dev` is the confirmed deployment target. Align hosting and CSP ADRs with that target before deployment.
-- Next human review: [ADR 006, CSP build integration](adr/006-csp-build-integration.md). Security requested revisions for Cloudflare Pages header replacement and fail-closed hash allowlisting. Legacy category handling remains open for Phase 2.
+- Q013 answered: Cloudflare Pages at `https://talaan.pages.dev` is the confirmed deployment target and is recorded in [ADR 002](adr/002-cloudflare-hosting.md).
+- Next human review: revised ADR 006 at `8c72a00` on `agent/architect`. Security cleared the revised design for human approval. Implementation, preview evidence, and release sign-off remain pending. Legacy category handling remains open for Phase 2.
 - The prior agent credit error is cleared as a project blocker following the user's provider change.
 - The [Architect audit handoff](handoffs/015-architect-phase1-closeout.md) reports critical and high findings cleared. Security review remains open for the remaining moderate ExcelJS dependency finding.
 
