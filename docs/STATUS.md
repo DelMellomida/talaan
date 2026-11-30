@@ -20,7 +20,7 @@ Last updated: 2026-11-30
 ## Open human questions
 - Phase 1: Workbook decisions resolved. See [sanitized parity evidence and approved app rules](questions/011-orchestrator-workbook-parity.md).
 - Q013 answered: Cloudflare Pages at `https://talaan.pages.dev` is the confirmed deployment target and is recorded in [ADR 002](adr/002-cloudflare-hosting.md).
-- Next human review: revised ADR 006 at `8c72a00` on `agent/architect`. Security cleared the revised design for human approval. Implementation, preview evidence, and release sign-off remain pending. Legacy category handling remains open for Phase 2.
+- ADR 006 approved with amendments at `6345220`: local implementation and testing may proceed. Cloudflare Pages preview authorization and final Security sign-off remain pending. Legacy category handling remains open for Phase 2.
 - The prior agent credit error is cleared as a project blocker following the user's provider change.
 - The [Architect audit handoff](handoffs/015-architect-phase1-closeout.md) reports critical and high findings cleared. Security review remains open for the remaining moderate ExcelJS dependency finding.
 
@@ -28,7 +28,7 @@ Last updated: 2026-11-30
 - App UI: show the all-transfer monthly total as "Total transfers". Keep January's net-worth change blank.
 
 ## [NEEDS HUMAN] register
-- Hand-made asset: missing (empty slot component in place by design)
+- Final hand-made asset: pending. Home and About show a labeled [temporary illustration](handoffs/018-site-seo-temporary-illustration.md).
 - Voice sentences: missing
 - Tagline choice: missing
 - Production domain/URL: `https://talaan.pages.dev`, confirmed and configured in `src/config/site.ts`.
