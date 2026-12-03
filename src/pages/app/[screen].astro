@@ -1,0 +1,17 @@
+---
+import AppPage from "../../components/app/AppPage.astro";
+import { screens, type Screen } from "../../app/routes";
+
+export function getStaticPaths() {
+  return screens
+    .filter(([id]) => id !== "dashboard")
+    .map(([id]) => ({
+      params: { screen: id },
+      props: { screen: id },
+    }));
+}
+
+const { screen } = Astro.props as { screen: Screen };
+---
+
+<AppPage {screen} />

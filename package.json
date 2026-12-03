@@ -1,0 +1,50 @@
+{
+  "name": "talaan",
+  "private": true,
+  "version": "0.0.0",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev",
+    "build": "ASTRO_TELEMETRY_DISABLED=1 TALAAN_DESIGN_PREVIEW=0 astro build && node scripts/csp-hashes.mjs",
+    "build:preview": "ASTRO_TELEMETRY_DISABLED=1 TALAAN_DESIGN_PREVIEW=1 astro build && node scripts/csp-hashes.mjs --design-preview",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "typecheck": "ASTRO_TELEMETRY_DISABLED=1 astro check",
+    "test": "ASTRO_TELEMETRY_DISABLED=1 vitest run",
+    "e2e": "playwright test",
+    "a11y": "playwright test tests/a11y",
+    "lighthouse": "lhci autorun --config=./lighthouserc.cjs",
+    "test:csp:scan": "node scripts/csp-hashes.mjs --check",
+    "preview:csp": "playwright test --config=playwright.csp.config.ts"
+  },
+  "dependencies": {
+    "@astrojs/preact": "^6.1.6",
+    "astro": "^7.4.13",
+    "dexie": "4.4.7",
+    "exceljs": "4.4.0",
+    "preact": "^10.6.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "4.14.1",
+    "@eslint/js": "^10.0.0",
+    "@lhci/cli": "0.16.1",
+    "@playwright/test": "^1.56.0",
+    "@types/node": "^24.0.0",
+    "@vitest/coverage-v8": "4.1.12",
+    "eslint": "^10.0.0",
+    "eslint-plugin-astro": "^1.6.0",
+    "fake-indexeddb": "6.2.8",
+    "parse5": "8.1.1",
+    "prettier": "^3.6.0",
+    "prettier-plugin-astro": "^0.14.1",
+    "typescript": "~5.9.0",
+    "typescript-eslint": "^8.46.0",
+    "vitest": "^4.0.0"
+  }
+}

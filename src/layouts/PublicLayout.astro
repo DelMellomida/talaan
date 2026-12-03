@@ -1,0 +1,186 @@
+---
+import Seo from "../components/site/Seo.astro";
+import {
+  breadcrumbSchema,
+  type Breadcrumb,
+  type SchemaNode,
+} from "../components/site/schema";
+import { site } from "../config/site";
+
+interface Props {
+  title: string;
+  description: string;
+  path: string;
+  noindex?: boolean;
+  type?: "website" | "article";
+  schema?: readonly SchemaNode[];
+  breadcrumbs?: readonly Breadcrumb[];
+}
+
+const {
+  title,
+  description,
+  path,
+  noindex,
+  type,
+  schema = [],
+  breadcrumbs = [],
+} = Astro.props;
+const designStyles = import.meta.glob("../styles/global.css", { eager: true });
+const hasDesignStyles = Object.keys(designStyles).length > 0;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <Seo
+      {title}
+      {description}
+      {path}
+      {noindex}
+      {type}
+      schema={[...breadcrumbSchema(breadcrumbs), ...schema]}
+    />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      href="/rss.xml"
+      title={`${site.name} guides`}
+    />
+    {
+      hasDesignStyles && (
+        <link
+          rel="preload"
+          href="/fonts/ibm-plex-sans-latin.woff2"
+          as="font"
+          type="font/woff2"
+          crossorigin="anonymous"
+        />
+      )
+    }
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to main content</a>
+    <header class="container site-header">
+      <a class="wordmark" href="/">{site.name}</a>
+      <nav aria-label="Main navigation">
+        <ul class="nav-list">
+          {
+            site.publicNav
+              .filter(({ href }) => href !== "/")
+              .map(({ label, href }) => (
+                <li>
+                  <a
+                    href={href}
+                    aria-current={href === path ? "page" : undefined}
+                  >
+                    {label}
+                  </a>
+                </li>
+              ))
+          }
+          <li><a href={site.appHref}>Open tracker</a></li>
+        </ul>
+      </nav>
+    </header>
+    <main class="container" id="main" tabindex="-1">
+      {
+        breadcrumbs.length > 1 && (
+          <nav aria-label="Breadcrumb">
+            <ol class="nav-list breadcrumbs">
+              {breadcrumbs.map(({ name, path: href }, index) => (
+                <li>
+                  {index === breadcrumbs.length - 1 ? (
+                    <span aria-current="page">{name}</span>
+                  ) : (
+                    <a href={href}>{name}</a>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )
+      }
+      <slot />
+    </main>
+    <footer class="container site-footer">
+      <nav aria-label="Footer navigation">
+        <ul class="nav-list">
+          <li><a href="/privacy">Privacy</a></li>
+          <li><a href="/guides">Guides</a></li>
+          <li><a href="/rss.xml">Guides RSS</a></li>
+        </ul>
+      </nav>
+    </footer>
+  </body>
+</html>
+
+<style>
+  :global(body) {
+    margin: 0;
+    font-family: var(--font-sans, system-ui, sans-serif);
+    color: var(--ink, #12161f);
+    background: var(--background, #f6f7f9);
+    line-height: 1.55;
+  }
+  :global(a) {
+    color: var(--brand, #1d3fae);
+    text-underline-offset: 0.2em;
+  }
+  :global(:focus-visible) {
+    outline: 2px solid var(--focus, #1d3fae);
+    outline-offset: 0.2em;
+  }
+  .container {
+    padding-inline: clamp(1rem, 4vw, 3rem);
+    max-inline-size: 76rem;
+    margin-inline: auto;
+  }
+  .site-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-4, 1rem) var(--space-6, 2rem);
+    padding-block: var(--space-5, 1.5rem);
+  }
+  .wordmark {
+    color: var(--ink, #12161f);
+    font-weight: 700;
+    font-size: 1.3rem;
+  }
+  .nav-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .nav-list [aria-current="page"] {
+    font-weight: 700;
+  }
+  .breadcrumbs {
+    gap: 0.5rem;
+  }
+  .breadcrumbs li + li::before {
+    content: "/";
+    margin-inline-end: 0.5rem;
+  }
+  .site-footer {
+    padding-block: var(--space-6, 2rem);
+    margin-block-start: var(--space-8, 4rem);
+  }
+  .skip {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 1rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--surface, #fff);
+    transform: translateY(-150%);
+  }
+  .skip:focus {
+    transform: none;
+  }
+</style>

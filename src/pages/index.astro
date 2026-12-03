@@ -1,0 +1,9 @@
+---
+import PublicCopyPage from "../components/site/PublicCopyPage.astro";
+import SiteHandmadeSlot from "../components/site/SiteHandmadeSlot.astro";
+import { identityGraph } from "../components/site/schema";
+---
+
+<PublicCopyPage path="/" schema={identityGraph()}>
+  <Fragment slot="hero"><SiteHandmadeSlot /></Fragment>
+</PublicCopyPage>

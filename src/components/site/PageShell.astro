@@ -1,0 +1,72 @@
+---
+import PublicLayout from "../../layouts/PublicLayout.astro";
+import { site } from "../../config/site";
+import { publicPages, type PublicPath } from "./site-pages";
+import type { SchemaNode } from "./schema";
+
+interface Props {
+  path: PublicPath;
+  summaryHeading: string;
+  lastUpdated?: string;
+  schema?: readonly SchemaNode[];
+}
+
+const {
+  path,
+  summaryHeading,
+  lastUpdated = "2026-11-29",
+  schema,
+} = Astro.props;
+const { title, description } = publicPages[path];
+const displayDate = new Intl.DateTimeFormat("en-PH", {
+  dateStyle: "long",
+  timeZone: "UTC",
+}).format(new Date(lastUpdated));
+const breadcrumbs =
+  path === "/"
+    ? []
+    : [
+        { name: site.name, path: "/" },
+        { name: title, path },
+      ];
+---
+
+<PublicLayout {title} {description} {path} {breadcrumbs} {schema}>
+  <header class="page-heading">
+    <h1>{title}</h1>
+    {path === "/" && site.tagline && <p>{site.tagline}</p>}
+    <section aria-labelledby="page-summary">
+      <h2 id="page-summary">{summaryHeading}</h2>
+      <p>{description}</p>
+    </section>
+    <slot name="hero" />
+  </header>
+  <div class="page-content"><slot /></div>
+  <p class="updated">
+    Last updated <time datetime={lastUpdated}>{displayDate}</time>
+  </p>
+</PublicLayout>
+
+<style>
+  .page-heading {
+    margin-block: clamp(2rem, 7vw, 5.5rem) 2.25rem;
+    max-inline-size: 62ch;
+  }
+  h1 {
+    font-size: clamp(2.3rem, 9vw, 4.75rem);
+    line-height: 1.05;
+    margin: 0 0 1.5rem;
+  }
+  h2 {
+    font-size: clamp(1.25rem, 4vw, 1.6rem);
+    line-height: 1.25;
+    margin: 0;
+  }
+  .page-content {
+    max-inline-size: 68ch;
+  }
+  .updated {
+    color: var(--muted, #5b6475);
+    margin-block-start: 2.5rem;
+  }
+</style>

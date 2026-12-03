@@ -1,0 +1,25 @@
+---
+import PublicCopyPage from "../components/site/PublicCopyPage.astro";
+import { faqSchema } from "../components/site/schema";
+import { faqEntries } from "../content/site-copy";
+---
+
+<PublicCopyPage path="/faq" schema={faqSchema(faqEntries)}>
+  {
+    faqEntries.map(({ question, answer }) => (
+      <section class="faq-entry">
+        <h2>{question}</h2>
+        <p>{answer}</p>
+      </section>
+    ))
+  }
+</PublicCopyPage>
+
+<style>
+  .faq-entry + .faq-entry {
+    margin-block-start: var(--space-6, 2rem);
+  }
+  .faq-entry p {
+    margin-block-start: var(--space-2, 0.5rem);
+  }
+</style>

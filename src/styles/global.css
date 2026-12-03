@@ -1,0 +1,53 @@
+@import "./tokens.css";
+@import "./components.css";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--ink);
+  font: var(--text-body)/var(--line-body) var(--font-sans);
+}
+a {
+  color: var(--brand);
+  text-underline-offset: 0.18em;
+}
+:where(h1, h2, h3, p) {
+  margin-block: 0;
+}
+:where(h1, h2, h3) {
+  line-height: var(--line-heading);
+}
+h1 {
+  font-size: var(--text-display);
+}
+h2 {
+  font-size: var(--text-section);
+}
+h3 {
+  font-size: var(--text-lead);
+}
+:where(button, input, select) {
+  font: inherit;
+}
+:focus-visible {
+  outline: 0.1875rem solid var(--focus);
+  outline-offset: 0.1875rem;
+}
+.money {
+  font-variant-numeric: tabular-nums;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -1,0 +1,24 @@
+---
+import PageShell from "../../components/site/PageShell.astro";
+import { guides } from "../../components/site/guides";
+---
+
+<PageShell path="/guides" summaryHeading="What can you learn in these guides?">
+  {
+    guides.length ? (
+      <ul>
+        {guides.map(({ path, title, description }) => (
+          <li>
+            <a href={path}>{title}</a>
+            <p>{description}</p>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p>
+        Guides are being prepared. In the meantime,{" "}
+        <a href="/how-it-works">see how the tracker stores your records</a>.
+      </p>
+    )
+  }
+</PageShell>
