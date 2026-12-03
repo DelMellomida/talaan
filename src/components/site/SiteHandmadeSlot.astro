@@ -1,11 +1,26 @@
 ---
-import { HandmadeSlot } from "../ui";
 ---
 
-<div class="artwork-slot"><HandmadeSlot /></div>
+<figure class="artwork-slot">
+  <svg aria-hidden="true" focusable="false" viewBox="0 0 640 360">
+    <rect x="58" y="54" width="524" height="252" rx="16" fill="#FFFFFF" stroke="#DDE1E8" stroke-width="4" />
+    <path d="M58 82a28 28 0 0 1 28-28h468a28 28 0 0 1 28 28v30H58z" fill="#1D3FAE" />
+    <path d="M104 154h134m-134 48h134m-134 48h134" stroke="#12161F" stroke-linecap="round" stroke-width="8" />
+    <path d="M278 154h250m-250 48h172m-172 48h210" stroke="#1D3FAE" stroke-linecap="round" stroke-width="18" />
+    <circle cx="496" cy="267" r="38" fill="#FFFFFF" stroke="#1D3FAE" stroke-width="8" />
+    <path d="M496 246v42m-12-31h18a9 9 0 0 1 0 18h-18" fill="none" stroke="#1D3FAE" stroke-linecap="round" stroke-width="6" />
+  </svg>
+</figure>
 
 <style>
   .artwork-slot {
     margin-block-start: var(--space-6, 2rem);
   }
+
+  svg {
+    display: block;
+    width: min(100%, 42rem);
+    height: auto;
+  }
+
 </style>
